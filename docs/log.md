@@ -22,3 +22,7 @@ Add the local report command, worked buyer example, and review steps. Document d
 Add a tutorial with test contracts and an executable result check. Add development and nightly alert guides, a complete command reference, and a procurement table and rule reference. Explain data flow, update boundaries, identity links, and evidence limits.
 
 Use source modules, command parsers, tests, and the nightly installer as the reference material. Update the index and README links. Correct the README status and distinguish the proposed architecture from the current implementation.
+
+## [2026-11-14] ingest | BOAMP matching and P8
+
+Document the official BOAMP source, bounded API fetch, local records, exact references, and snapshot coverage. Add the 60-day default grace period, match statuses, P8 alert behavior, and report limits. Update the command reference, nightly guide, case guide, data explanation, index, and README.

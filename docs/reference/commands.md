@@ -38,6 +38,10 @@ This command runs Phase 0, Phase 1, and Phase 2 before alert storage and RSS exp
 | `--max-suppliers N` | 25 | Maximum company requests per run, zero or greater |
 | `--feeds PATH` | `feeds` | RSS output directory |
 | `--watch SELECTOR` | No new selectors | Add a persistent watch, repeat for more watches |
+| `--boamp PATH` | None | Local JSON array of BOAMP records |
+| `--boamp-limit N` | 0 | API notice cap from 1 to 10000, or zero to disable fetch |
+| `--decp-as-of DATE` | None | DECP snapshot coverage date, necessary when BOAMP is active |
+| `--grace-days N` | 60 | Non-negative BOAMP publication delay |
 
 ### Watch selectors
 
@@ -51,6 +55,19 @@ This command runs Phase 0, Phase 1, and Phase 2 before alert storage and RSS exp
 Selectors check format, not identifier checksums or department existence. A department watch uses the buyer location, not the contract delivery location. A SIREN watch does not cover shared-supplier markets without a normalized single supplier.
 
 See the [nightly guide](../how-to/nightly-alerts.md) for baseline behavior, the schedule, and feed recovery.
+
+## BOAMP comparison: `boamp`
+
+This command needs `decp_raw`, including its `id` and `acheteur_id` columns.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--boamp PATH` | None | Local JSON array, omit for API fetch |
+| `--boamp-limit N` | 200 | Fetch cap from 1 to 10000 notices |
+| `--decp-as-of DATE` | Required | DECP snapshot coverage date |
+| `--grace-days N` | 60 | Non-negative publication delay |
+
+The command replaces BOAMP comparison tables, not DECP tables. It does not export feeds. See the [BOAMP reference](boamp.md) for formats, matching, and coverage limits.
 
 ## Phase 4: `phase4`
 
@@ -80,7 +97,7 @@ This command needs Phase 1 data. Phase 2 and Phase 4 tables are optional.
 
 Here, `--max-suppliers` controls display size, not API requests. The command reads the database without changes and replaces the output file after successful export. It creates parent directories when necessary.
 
-The report includes P1 to P7 and I3 when their tables contain matching records. It does not display I1 or I2. See the [case report guide](../how-to/phase5-case.md).
+The report includes P1 to P8 and I3 when their tables contain matching records. It does not display I1 or I2. See the [case report guide](../how-to/phase5-case.md).
 
 ## API configuration
 

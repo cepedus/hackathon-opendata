@@ -9,6 +9,7 @@ DECP Parquet
     -> decp.py: decp_raw
     -> phase1.py: decp_markets + procurement_thresholds + procurement_flags
     -> phase2.py: supplier_cache + naf_cpv_probabilities + phase2_flags
+    -> boamp.py: optional exact award comparison -> boamp_flags
     -> phase3.py: saved watches + alert history -> local RSS files
 
 Hémicycle + reviewed local evidence
@@ -18,7 +19,7 @@ Local procurement tables + optional Phase 2 and Phase 4 tables
     -> phase5.py: one buyer HTML report
 ```
 
-Phase 3 also runs the procurement source load and both rule phases. It does not refresh influence data. Phase 5 reads local tables and needs no network access.
+Phase 3 also runs the procurement source load and both rule phases. Optional BOAMP comparison adds P8 snapshot gap indicators after a publication grace period. It does not refresh influence data. Phase 5 reads local tables and needs no network access.
 
 Each phase has its own update boundary. A failed Phase 3 run can leave newer source tables beside older rule tables. A later report can also combine procurement data with influence data from an earlier run.
 
@@ -56,7 +57,7 @@ I1 shows time overlap on an exact reviewed text reference. I2 links an amendment
 
 These links do not prove influence or a conflict of interest. I3 confidence describes company identity only. Votes remain source evidence without an inferred amendment link.
 
-The nightly job does not publish influence alerts. The HTML report displays available I3 links, but not I1 or I2. Read the [Phase 4 reference](../reference/phase4.md) for the exact conditions.
+The nightly job does not publish influence alerts. The HTML report displays available I3 links and P8 snapshot gaps, but not I1 or I2. Read the [Phase 4 reference](../reference/phase4.md) for the exact conditions.
 
 ## What an alert means
 

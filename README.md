@@ -4,7 +4,7 @@
 
 `diaphanous_lex` is a library and app that detects **atypical patterns** in French public procurement and, as a stretch goal, links them to **lobbying and declared interests**. It is built on open data only.
 
-**Status:** local prototype. Phases 0 to 2, procurement alerts, influence evidence, and HTML reports exist. BOAMP matching and P8 remain incomplete.
+**Status:** local prototype. Phases 0 to 2, procurement alerts, influence evidence, and HTML reports exist. BOAMP matching and P8 support explicit eForms contract references, with a configurable grace period.
 
 See the [documentation index](docs/index.md) for current commands, rule conditions, and limits. The vision and proposed architecture below include work that does not exist yet.
 
@@ -119,7 +119,7 @@ Coverage warning: declarations of interests only cover certain officials, so abs
 - [x] **Phase 0: setup.** Repo, DuckDB schema, load the DECP Parquet file.
 - [x] **Phase 1: procurement core.** Normalize to one row per market, add the dated threshold table, implement P1, P2, P3. This is already demo-able.
 - [x] **Phase 2: enrichment.** Add SIRENE data for suspect suppliers (cached), implement P4 to P7.
-- [ ] **Phase 3: alerts.** Procurement indicator changes and RSS watches work. Install cron separately. BOAMP and P8 still need a verified contract match.
+- [x] **Phase 3: alerts.** Procurement changes and RSS watches work. Optional BOAMP matching uses exact buyer and contract references for P8. Install cron separately.
 - [x] **Phase 4: influence track (stretch).** Load HATVP organisations and Assembly amendments and votes. I1 and I2 need reviewed local evidence. I3 uses exact SIREN links.
 - [x] **Phase 5: narrative.** Local HTML case report with a supplier graph, evidence cards, and a worked example.
 
@@ -229,7 +229,7 @@ The command refreshes DECP data, runs P1 to P7, and writes one RSS file per watc
 
 The database keeps past alerts, and repeated runs do not create duplicates. If RSS output fails, the next run can write the files from the database. Use `--decp /path/to/decp.parquet` and `--probabilities /path/to/table.csv` to use local files. Use `--max-suppliers 0` to skip company API requests. RSS files contain source links and market IDs. They give risk indicators, not findings.
 
-BOAMP notices do not give a safe join to DECP markets in the source inspected here. Phase 3 does not create P8 flags or BOAMP early alerts. Add P8 only after a verified contract key or a tested match method exists.
+Enable P8 with `--boamp-limit 200 --decp-as-of YYYY-MM-DD` or supply local records with `--boamp PATH`. Use the actual DECP snapshot coverage date. Matching uses exact buyer SIRETs and contract references, not names or procedure UUIDs. The default grace period is 60 days. Read the [BOAMP reference](docs/reference/boamp.md) for supported formats, coverage, and alert limits.
 
 Run Phase 4 after Phase 1:
 

@@ -102,7 +102,13 @@ Group cached single suppliers by buyer and address hash. Flag at least two disti
 
 The score is `min(0.5 + (company_count - 2) * 0.1, 1)`. This rule has no date window. A common office can explain the match.
 
-P8, BOAMP matching, P9, executive matches, and headcount checks do not exist in the procurement implementation.
+### P8: BOAMP snapshot gap
+
+The optional [BOAMP comparison](boamp.md) uses exact buyer and contract references. It flags an unmatched award only after a configurable grace period. It excludes ambiguous matches and awards before 2022.
+
+P8 has its own `boamp_flags` table. Its evidence identifies the source notice and the dated DECP snapshot. Its DECP market ID list is empty.
+
+P9, executive matches, and headcount checks do not exist in the procurement implementation.
 
 ## Indicator fields
 
@@ -137,7 +143,7 @@ P5 and P7 read all available cache entries, not only fresh entries. A zero reque
 | `alert_state` | Marker for baseline completion |
 | `alerts` | Historical matches, evidence, source links, and creation times |
 
-A fingerprint hashes the rule ID, buyer, supplier, sorted market IDs, and evidence. It does not include the score or source URL. A change to either field alone does not create an alert.
+A fingerprint hashes the rule ID, buyer, supplier, sorted market IDs, and evidence. For P8, the fingerprint excludes `decp_as_of` to prevent repeated alerts from date changes alone. It does not include the score or source URL. A change to either field alone does not create an alert.
 
 The first alert run saves the baseline without alerts. Later runs store previously unseen matches and then mark all current indicators as seen. A removed indicator that returns unchanged does not alert again.
 

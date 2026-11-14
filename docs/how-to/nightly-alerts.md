@@ -91,4 +91,12 @@ PY
 
 This action retains alert history and global seen state. Remove the corresponding RSS file separately if necessary. Resume scheduled updates after the database connection closes.
 
-Phase 3 does not implement BOAMP matching or P8. Do not interpret a missing alert as proof of complete procurement coverage.
+## Add BOAMP comparison
+
+Add `--boamp-limit 200 --decp-as-of YYYY-MM-DD` to a manual Phase 3 command to fetch eligible BOAMP awards. Use the actual coverage date of the loaded DECP snapshot. Use `--boamp /path/to/awards.json` instead of the fetch limit for local input.
+
+The default grace period is 60 days. Change it with `--grace-days`. The default cron entry does not enable BOAMP, so edit it separately for scheduled comparison.
+
+A Phase 3 run without BOAMP options does not create P8 alerts from stored comparisons. Existing BOAMP tables remain available for reports. See the [BOAMP reference](../reference/boamp.md) for supported fields and snapshot limits.
+
+Do not interpret a missing alert as proof of complete procurement coverage.

@@ -86,5 +86,13 @@ def test_export_case_escapes_evidence_and_counts_each_market_once(tmp_path: Path
         connection.execute("DELETE FROM procurement_flags")
     export_case(database, output, buyer)
     assert "No loaded indicators match" in output.read_text()
+    with duckdb.connect(str(database)) as connection:
+        connection.execute("""CREATE TABLE boamp_flags AS SELECT 'P8' AS rule_id, 0.5 AS score,
+            '12345678901234' AS buyer_id, []::VARCHAR[] AS uids,
+            '{"contract_id":"missing"}'::JSON AS evidence,
+            'https://www.boamp.fr/pages/avis/?q=idweb:25-123' AS source_url""")
+    export_case(database, output, buyer)
+    assert "P8: risk indicator" in output.read_text()
+    assert "missing" in output.read_text()
     with pytest.raises(ValueError, match="No normalized markets"):
         export_case(database, output, "99999999999999")

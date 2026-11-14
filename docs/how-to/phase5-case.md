@@ -2,7 +2,7 @@
 
 ## Prepare the data
 
-Run Phase 0 and Phase 1 first. Run Phase 2 to include P4 to P7. Run Phase 4 to include available I3 company links. The report uses local tables and makes no API requests.
+Run Phase 0 and Phase 1 first. Run Phase 2 to include P4 to P7. Run Phase 4 to include available I3 company links. Run the optional [BOAMP comparison](../reference/boamp.md) to include P8 snapshot gap cards. The report uses local tables and makes no API requests.
 
 ## Export one case
 

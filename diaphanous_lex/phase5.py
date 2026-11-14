@@ -22,6 +22,7 @@ RULES = {
     "P5": "Company creation less than 365 days before the award.",
     "P6": "A rare NAF and CPV pair in the reference table, not an independent sector check.",
     "P7": "Different supplier SIRENs share a registered address for this buyer. A common office can cause this flag.",
+    "P8": "BOAMP award has no exact buyer and contract reference in the dated DECP snapshot after the grace period.",
     "I3": "Exact SIREN identity between a supplier and a registered organisation, not proof of influence.",
 }
 
@@ -155,11 +156,12 @@ def export_case(
             raise ValueError("No normalized markets exist for this buyer")
         flag_query = "SELECT rule_id, score, uids, evidence, source_url FROM procurement_flags WHERE buyer_id = ?"
         parameters = [buyer]
-        if "phase2_flags" in tables:
-            flag_query += (
-                " UNION ALL SELECT rule_id, score, uids, evidence, source_url FROM phase2_flags WHERE buyer_id = ?"
-            )
-            parameters.append(buyer)
+        for flag_table in ("phase2_flags", "boamp_flags"):
+            if flag_table in tables:
+                flag_query += (
+                    f" UNION ALL SELECT rule_id, score, uids, evidence, source_url FROM {flag_table} WHERE buyer_id = ?"
+                )
+                parameters.append(buyer)
         connection.execute("CREATE TEMP TABLE report_flags AS " + flag_query, parameters)
         connection.execute("CREATE TEMP TABLE report_register (siren VARCHAR)")
         if "influence_flags" in tables:
