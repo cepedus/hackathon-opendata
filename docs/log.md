@@ -16,3 +16,9 @@ Add the Phase 4 command, evidence fields, source gaps, and confidence limits. Li
 ## [2026-11-14] ingest | Phase 5 case report
 
 Add the local report command, worked buyer example, and review steps. Document display limits and source checks.
+
+## [2026-11-14] ingest | Procurement and operations documentation
+
+Add a tutorial with test contracts and an executable result check. Add development and nightly alert guides, a complete command reference, and a procurement table and rule reference. Explain data flow, update boundaries, identity links, and evidence limits.
+
+Use source modules, command parsers, tests, and the nightly installer as the reference material. Update the index and README links. Correct the README status and distinguish the proposed architecture from the current implementation.

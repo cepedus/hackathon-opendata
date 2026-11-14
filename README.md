@@ -4,7 +4,9 @@
 
 `diaphanous_lex` is a library and app that detects **atypical patterns** in French public procurement and, as a stretch goal, links them to **lobbying and declared interests**. It is built on open data only.
 
-**Status:** planning / hackathon prototype. Nothing below is implemented yet unless its checkbox is ticked.
+**Status:** local prototype. Phases 0 to 2, procurement alerts, influence evidence, and HTML reports exist. BOAMP matching and P8 remain incomplete.
+
+See the [documentation index](docs/index.md) for current commands, rule conditions, and limits. The vision and proposed architecture below include work that does not exist yet.
 
 ---
 
@@ -33,6 +35,8 @@ The procurement track has clean join keys (buyer SIRET, supplier SIRET) and is t
 
 ## Data sources
 
+This table includes source candidates. Current company and parliamentary API access uses Hémicycle. See the [command reference](docs/reference/commands.md) for implemented API access.
+
 | Source | Used for | Notes |
 |---|---|---|
 | **DECP consolidated** (data.gouv.fr) | Contracts: buyer, supplier, amount, CPV, dates, amendments | Parquet and CSV, Licence Ouverte 2.0, updated roughly daily, contracts since 2022. One market can span several rows (multiple suppliers, amendments): group by `uid`. Amendments use `modification_id`; `donneesActuelles` marks the latest version. Amounts are as stated at award time. Check the schema file for the procedure field. |
@@ -59,9 +63,11 @@ Notes:
 
 ---
 
-## Architecture
+## Proposed architecture
 
-DuckDB over Parquet, one pipeline, SIREN as the join key.
+The current implementation uses flat phase modules and local DuckDB tables. See the [data flow explanation](docs/explanation/data-and-evidence.md) for the implemented structure.
+
+The proposed structure uses DuckDB over Parquet and SIREN as the company join key.
 
 ```
 diaphanous_lex/
@@ -78,7 +84,9 @@ Suggested stack: Python, DuckDB, Pydantic for models, FastAPI for the API, and a
 
 ---
 
-## Detection rules
+## Detection rule ideas
+
+These ideas include unimplemented checks. See the [procurement reference](docs/reference/procurement.md) and [influence reference](docs/reference/phase4.md) for exact implemented conditions.
 
 ### Procurement
 
@@ -111,7 +119,7 @@ Coverage warning: declarations of interests only cover certain officials, so abs
 - [x] **Phase 0: setup.** Repo, DuckDB schema, load the DECP Parquet file.
 - [x] **Phase 1: procurement core.** Normalize to one row per market, add the dated threshold table, implement P1, P2, P3. This is already demo-able.
 - [x] **Phase 2: enrichment.** Add SIRENE data for suspect suppliers (cached), implement P4 to P7.
-- [ ] **Phase 3: alerts.** Nightly DECP diff and RSS watchlists work. BOAMP and P8 need a reliable contract join. --> Need to install cronjob
+- [ ] **Phase 3: alerts.** Procurement indicator changes and RSS watches work. Install cron separately. BOAMP and P8 still need a verified contract match.
 - [x] **Phase 4: influence track (stretch).** Load HATVP organisations and Assembly amendments and votes. I1 and I2 need reviewed local evidence. I3 uses exact SIREN links.
 - [x] **Phase 5: narrative.** Local HTML case report with a supplier graph, evidence cards, and a worked example.
 
@@ -143,6 +151,17 @@ Coverage warning: declarations of interests only cover certain officials, so abs
 ## License
 
 To be decided. Note that the underlying datasets have their own terms (mostly Licence Ouverte 2.0); confirm reuse conditions for each source.
+
+## Documentation
+
+- [First indicators tutorial](docs/tutorials/first-indicators.md): create test contracts and a report without API access.
+- [Development and data load](docs/how-to/development.md): configure secrets, load DECP, and build P1 to P7.
+- [Nightly alerts](docs/how-to/nightly-alerts.md): save watches, install cron, and recover RSS output.
+- [Command reference](docs/reference/commands.md): options, defaults, and selector formats for all phases.
+- [Procurement reference](docs/reference/procurement.md): tables, thresholds, rule conditions, and cache limits.
+- [Phase 4 evidence](docs/reference/phase4.md): influence sources and reviewed local records.
+- [Case report guide](docs/how-to/phase5-case.md): export and review a buyer case.
+- [Data and evidence](docs/explanation/data-and-evidence.md): data flow and interpretation limits.
 
 ## Development
 
@@ -192,7 +211,7 @@ Run Phase 2 after Phase 1:
 uv run python -m diaphanous_lex.phase2 --database decp.duckdb
 ```
 
-The command downloads the NAF–CPV table and reads at most 25 suppliers through the Hémicycle company API. It stores company dates and address hashes in `supplier_cache` for 30 days. The API limit is seven calls per second. Set `--max-suppliers 0` to make no company API calls. Use `--probabilities /path/to/probabilites-naf-cpv.csv` to use a local table.
+The command downloads the NAF–CPV table and reads at most 25 suppliers through the Hémicycle company API. It retains company dates and address hashes in `supplier_cache`. Entries become eligible for refresh after 30 days, but rules can still use older entries. The API limit is seven calls per second. Set `--max-suppliers 0` to make no company API calls. Use `--probabilities /path/to/probabilites-naf-cpv.csv` to use a local table.
 
 P4 marks an increase of 50% or more from the original amount to the last amendment. P5 marks companies created less than one year before an award. P6 marks rare NAF and CPV pairs in the DECP table. P7 marks suppliers with different SIRENs at the same registered address for one buyer. A common office can cause this flag.
 

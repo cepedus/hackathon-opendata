@@ -1,19 +1,27 @@
-# Docs Index
+# Documentation index
 
-Catalog of every page in this project's documentation. One line per page.
-Kept current by the `doc-librarian` skill on every ingest — see
-`AGENTS.md` §4.
-
-Format: `- [Title](path) — one-sentence summary (updated YYYY-MM-DD)`
+Use this catalog to select a tutorial, task guide, reference, or explanation. The `doc-librarian` skill keeps the catalog current under [AGENTS.md](../AGENTS.md).
 
 ## Tutorials
-_None yet._
+
+- [Create your first procurement indicators](tutorials/first-indicators.md) — Create test contracts, verify two indicators, and export a report without API access (updated 2026-11-14).
 
 ## How-to guides
+
+- [Prepare development and load procurement data](how-to/development.md) — Install dependencies, configure secrets, load sources, and build procurement indicators (updated 2026-11-14).
+- [Publish nightly procurement alerts](how-to/nightly-alerts.md) — Save watches, install cron, recover feeds, and remove a watch without loss of history (updated 2026-11-14).
 - [Create a case report](how-to/phase5-case.md) — Export and review a local buyer case with source evidence (updated 2026-11-14).
 
 ## Reference
+
+- [Command reference](reference/commands.md) — Options, defaults, prerequisites, and selector formats for Phase 0 to Phase 5 (updated 2026-11-14).
+- [Procurement tables and rules](reference/procurement.md) — Market normalization, thresholds, P1 to P7 conditions, cache behavior, and alert state (updated 2026-11-14).
 - [Phase 4 evidence](reference/phase4.md) — API limits, local evidence fields, and influence rules (updated 2026-11-14).
 
 ## Explanation
-_None yet._
+
+- [Data flow and evidence limits](explanation/data-and-evidence.md) — Local phase boundaries, company identity, indicator meaning, and source coverage limits (updated 2026-11-14).
+
+## Maintenance
+
+- [Documentation log](log.md) — Append-only history of documentation changes.
