@@ -10,7 +10,7 @@ Format: `- [Title](path) — one-sentence summary (updated YYYY-MM-DD)`
 _None yet._
 
 ## How-to guides
-_None yet._
+- [Create a case report](how-to/phase5-case.md) — Export and review a local buyer case with source evidence (updated 2026-11-14).
 
 ## Reference
 - [Phase 4 evidence](reference/phase4.md) — API limits, local evidence fields, and influence rules (updated 2026-11-14).

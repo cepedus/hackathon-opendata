@@ -113,7 +113,7 @@ Coverage warning: declarations of interests only cover certain officials, so abs
 - [x] **Phase 2: enrichment.** Add SIRENE data for suspect suppliers (cached), implement P4 to P7.
 - [ ] **Phase 3: alerts.** Nightly DECP diff and RSS watchlists work. BOAMP and P8 need a reliable contract join. --> Need to install cronjob
 - [x] **Phase 4: influence track (stretch).** Load HATVP organisations and Assembly amendments and votes. I1 and I2 need reviewed local evidence. I3 uses exact SIREN links.
-- [ ] **Phase 5: narrative.** One end-to-end case study with a supplier graph and evidence cards.
+- [x] **Phase 5: narrative.** Local HTML case report with a supplier graph, evidence cards, and a worked example.
 
 **Cut line:** stop after phase 3 if time is short.
 
@@ -219,5 +219,13 @@ uv run python -m diaphanous_lex.phase4 --database decp.duckdb
 ```
 
 The command loads a bounded Hémicycle sample and creates `influence_flags`. It uses the API key from `AppSecrets`. I3 links suppliers to registered organisations by SIREN, including markets with several suppliers. I1 and I2 need reviewed local action and declaration files because the API lacks these datasets. Without those files, only I3 can produce flags. See the [Phase 4 evidence reference](docs/reference/phase4.md) for file fields, limits, and confidence levels.
+
+Export the Phase 5 case report after the data load:
+
+```bash
+uv run python -m diaphanous_lex.phase5 --buyer 20009461300011 --output reports/case.html
+```
+
+Open `reports/case.html` in a browser. The report includes a supplier graph, source rows, rule evidence, and available I3 links. It needs no server or API request. Read the [case report guide](docs/how-to/phase5-case.md) for the worked example and display limits. Verify every source before publication.
 
 Hémicycle provides company data in Phase 2 and parliamentary data in Phase 4. Phase 0 does not use its API.

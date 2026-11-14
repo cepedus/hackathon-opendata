@@ -12,3 +12,7 @@ Query the history without opening the file: `grep "^## \[" docs/log.md | tail -2
 ## [2026-11-14] ingest | Phase 4 evidence
 
 Add the Phase 4 command, evidence fields, source gaps, and confidence limits. Link the reference from the index and README.
+
+## [2026-11-14] ingest | Phase 5 case report
+
+Add the local report command, worked buyer example, and review steps. Document display limits and source checks.
