@@ -1,0 +1,99 @@
+[build-system]
+requires = ["hatchling", "uv-dynamic-versioning>=0.14.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "uv-dynamic-versioning"
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "hackathon_opendata"
+]
+
+[tool.uv-dynamic-versioning]
+vcs = "git"
+style = "pep440"
+pattern = "default-unprefixed"
+bump = true
+
+[project]
+name = "hackathon-opendata"
+dynamic = ["version"]
+readme = "README.md"
+classifiers = [
+    "Programming Language :: Python :: 3.14",
+]
+requires-python = ">=3.14"
+dependencies = [
+]
+
+[tool.uv]
+default-groups = "all"
+required-version = '>=0.11.0'
+
+[dependency-groups]
+lint = [
+    "ruff>=0.16",
+    "pyrefly>=1",
+]
+dev = [
+    "prek>=0.4",
+    "pytest>=9",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = 'py314'
+force-exclude = true
+
+[tool.ruff.lint]
+preview = true
+select = [
+    "ERA",  # eradicate
+    "FAST", # fastapi
+    "YTT",  # flake8-2020
+    "B",    # flake8-bugbear
+    "A",    # flake8-builtins
+    "COM",  # flake8-commas
+    "C4",   # flake8-comprehensions
+    "INP",  # flake8-no-pep420
+    "PIE",  # flake8-pie
+    "PT",   # flake8-pytest-style
+    "RSE",  # flake8-raise
+    "RET",  # flake8-return
+    "SIM",  # flake8-simplify
+    "ARG",  # flake8-unused-arguments
+    "PTH",  # flake8-use-pathlib
+    "I",    # isort
+    "C90",  # mccabe
+    "PD",   # pandas-vet
+    "N",    # pep8-naming
+    "PERF", # Perflint
+    "E",    # pycodestyle
+    "W",    # pycodestyle
+    "DOC",  # pydoclint
+    "D",    # pydocstyle
+    "F",    # Pyflakes
+    "PLE",  # Error
+    "PLW",  # Warning
+    "UP",   # pyupgrade
+    "FURB", # refurb
+    "RUF",  # Ruff-specific rules
+]
+ignore = [
+    "missing-trailing-comma",
+    "undocumented-public-module",
+    "undocumented-public-package",
+    "undocumented-public-init",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.pyrefly]
+python-version = "3.14"
+preset = "strict"
+project-includes = [
+    "hackathon_opendata",
+    "tests"
+]
