@@ -13,10 +13,11 @@ from urllib.request import Request, urlopen
 
 import duckdb
 
+from diaphanous_lex.conf import AppSecrets
 from diaphanous_lex.decp import DATASET
 from diaphanous_lex.phase1 import SOURCE
 
-COMPANIES = "https://recherche-entreprises.api.gouv.fr/search"
+COMPANIES = "https://api.hemicycle.ai/v1/entreprises"
 
 
 def download_probabilities(target: Path) -> Path:
@@ -68,7 +69,7 @@ def download_probabilities(target: Path) -> Path:
 
 
 def fetch_company(siren: str) -> tuple[date | None, str | None]:
-    """Get the date of creation and the registered address for one SIREN.
+    """Get the date of creation and the registered address hash for one SIREN.
 
     Returns:
         The date and address, or empty values if the company is absent.
@@ -78,9 +79,13 @@ def fetch_company(siren: str) -> tuple[date | None, str | None]:
     """
     if len(siren) != 9 or not siren.isascii() or not siren.isdigit():
         raise ValueError("Invalid SIREN")
-    url = f"{COMPANIES}?{urlencode({'q': siren, 'per_page': 10})}"
-    with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=10) as response:
-        results = json.load(response)["results"]
+    url = f"{COMPANIES}?{urlencode({'q': siren})}"
+    headers = {
+        "Authorization": f"Bearer {AppSecrets().hemicycle_api_key}",
+        "Hemicycle-Version": "2026-10-01",
+    }
+    with urlopen(Request(url, headers=headers), timeout=10) as response:
+        results = json.load(response)["entreprises"]
     if not isinstance(results, list):
         raise ValueError("Invalid company response")
     company = next((item for item in results if isinstance(item, dict) and item.get("siren") == siren), None)
@@ -96,7 +101,7 @@ def fetch_company(siren: str) -> tuple[date | None, str | None]:
     address = office.get("adresse") if office else None
     if address is not None and not isinstance(address, str):
         raise ValueError("Invalid registered address")
-    code = office.get("code_commune") if office else None
+    code = office.get("commune") if office else None
     if code is not None and (not isinstance(code, str) or len(code) != 5 or not code.isascii()):
         raise ValueError("Invalid commune code")
     # The cache stores a hash because some registered addresses are homes.

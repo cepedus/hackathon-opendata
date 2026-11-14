@@ -192,10 +192,10 @@ Run Phase 2 after Phase 1:
 uv run python -m diaphanous_lex.phase2 --database decp.duckdb
 ```
 
-The command downloads the NAF–CPV table and reads at most 25 suppliers from the company API. It stores company dates and address hashes in `supplier_cache` for 30 days. The API limit is seven calls per second. Set `--max-suppliers 0` to make no company API calls. Use `--probabilities /path/to/probabilites-naf-cpv.csv` to use a local table.
+The command downloads the NAF–CPV table and reads at most 25 suppliers through the Hémicycle company API. It stores company dates and address hashes in `supplier_cache` for 30 days. The API limit is seven calls per second. Set `--max-suppliers 0` to make no company API calls. Use `--probabilities /path/to/probabilites-naf-cpv.csv` to use a local table.
 
 P4 marks an increase of 50% or more from the original amount to the last amendment. P5 marks companies created less than one year before an award. P6 marks rare NAF and CPV pairs in the DECP table. P7 marks suppliers with different SIRENs at the same registered address for one buyer. A common office can cause this flag.
 
 P5 and P7 cover only suppliers in the cache. P6 uses the same DECP source as the awards, not an independent check. The code does not store raw addresses, executive names, or headcount. Check each flag against its source before you publish it.
 
-Hémicycle provides parliamentary data for a later phase. Phase 0 does not use its API.
+Hémicycle provides company data in Phase 2 and parliamentary data in later phases. Phase 0 does not use its API.

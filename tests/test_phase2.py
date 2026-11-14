@@ -10,25 +10,34 @@ from unittest.mock import patch
 import duckdb
 import pytest
 
+from diaphanous_lex.conf import AppSecrets
 from diaphanous_lex.phase2 import build_phase2, download_probabilities, fetch_company
 
 
 def test_company_response_uses_exact_siren() -> None:
     """A search result with a different SIREN must not join a supplier."""
+    with patch.dict("os.environ", {"HEMICYCLE_API_KEY": "test-key", "FEATHERLESS_API_KEY": "other"}):
+        assert AppSecrets(_env_file=None).hemicycle_api_key == "test-key"
     result = {
-        "results": [
+        "entreprises": [
             {
                 "siren": "111111111",
                 "date_creation": "2024-01-01",
-                "siege": {"adresse": "12 Rue de Paris", "code_commune": "75056"},
+                "siege": {"adresse": "12 Rue de Paris", "commune": "75056"},
             }
         ]
     }
     payload = json.dumps(result).encode()
     address_hash = hashlib.sha256(b"75056:12 RUE DE PARIS").hexdigest()
-    with patch("diaphanous_lex.phase2.urlopen", side_effect=[io.BytesIO(payload), io.BytesIO(payload)]):
+    with (
+        patch("diaphanous_lex.phase2.urlopen", side_effect=[io.BytesIO(payload), io.BytesIO(payload)]) as open_url,
+        patch("diaphanous_lex.phase2.AppSecrets") as settings,
+    ):
+        settings.return_value.hemicycle_api_key = "test-key"
         assert fetch_company("111111111") == (date(2024, 1, 1), address_hash)
         assert fetch_company("222222222") == (None, None)
+        assert open_url.call_args_list[0].args[0].get_header("Authorization") == "Bearer test-key"
+        assert open_url.call_args_list[0].args[0].get_header("Hemicycle-version") == "2026-10-01"
     with pytest.raises(ValueError, match="SIREN"):
         fetch_company("bad")
 
