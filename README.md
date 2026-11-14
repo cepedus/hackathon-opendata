@@ -109,8 +109,8 @@ Coverage warning: declarations of interests only cover certain officials, so abs
 ## Roadmap
 
 - [x] **Phase 0: setup.** Repo, DuckDB schema, load the DECP Parquet file.
-- [ ] **Phase 1: procurement core.** Normalize to one row per market, add the dated threshold table, implement P1, P2, P3. This is already demo-able.
-- [ ] **Phase 2: enrichment.** Add SIRENE data for suspect suppliers (cached), implement P4 to P7.
+- [x] **Phase 1: procurement core.** Normalize to one row per market, add the dated threshold table, implement P1, P2, P3. This is already demo-able.
+- [x] **Phase 2: enrichment.** Add SIRENE data for suspect suppliers (cached), implement P4 to P7.
 - [ ] **Phase 3: alerts.** Nightly job that diffs new DECP data, applies the rules, and notifies watchlists (buyer, SIREN, department, CPV). Add BOAMP for early signals and P8.
 - [ ] **Phase 4: influence track (stretch).** Link HATVP organisations to SIREN, load Assemblée amendments and votes, implement I1 to I3.
 - [ ] **Phase 5: narrative.** One end-to-end case study with a supplier graph and evidence cards.
@@ -175,5 +175,27 @@ The command replaces the local `decp.parquet` file and the `decp_raw` table. The
 ```bash
 uv run python -m diaphanous_lex.decp /path/to/decp.parquet --database decp.duckdb
 ```
+
+Run Phase 1 after the DECP load:
+
+```bash
+uv run python -m diaphanous_lex.phase1 --database decp.duckdb
+```
+
+The command creates `decp_markets`, `procurement_thresholds`, and `procurement_flags`. Each market has one row per `uid`. The amount comes from the original award, not an amendment. Markets without an original award stay in the table, but receive no flag. Each flag has a rule ID, score, market IDs, evidence, and a source link.
+
+P1 counts single-supplier markets by buyer and calendar year. It flags suppliers with three or more wins, five or more buyer markets, and a share of 50% or more. P2 marks original amounts from 90% to less than 100% of the valid threshold. P3 marks same-buyer, same-supplier, same-CPV awards within 30 days that sum to at least the threshold. The table omits works before 2026 because the old threshold needs confirmation. These rules give indicators, not findings.
+
+Run Phase 2 after Phase 1:
+
+```bash
+uv run python -m diaphanous_lex.phase2 --database decp.duckdb
+```
+
+The command downloads the NAF–CPV table and reads at most 25 suppliers from the company API. It stores company dates and address hashes in `supplier_cache` for 30 days. The API limit is seven calls per second. Set `--max-suppliers 0` to make no company API calls. Use `--probabilities /path/to/probabilites-naf-cpv.csv` to use a local table.
+
+P4 marks an increase of 50% or more from the original amount to the last amendment. P5 marks companies created less than one year before an award. P6 marks rare NAF and CPV pairs in the DECP table. P7 marks suppliers with different SIRENs at the same registered address for one buyer. A common office can cause this flag.
+
+P5 and P7 cover only suppliers in the cache. P6 uses the same DECP source as the awards, not an independent check. The code does not store raw addresses, executive names, or headcount. Check each flag against its source before you publish it.
 
 Hémicycle provides parliamentary data for a later phase. Phase 0 does not use its API.
