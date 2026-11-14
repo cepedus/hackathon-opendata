@@ -112,7 +112,7 @@ Coverage warning: declarations of interests only cover certain officials, so abs
 - [x] **Phase 1: procurement core.** Normalize to one row per market, add the dated threshold table, implement P1, P2, P3. This is already demo-able.
 - [x] **Phase 2: enrichment.** Add SIRENE data for suspect suppliers (cached), implement P4 to P7.
 - [ ] **Phase 3: alerts.** Nightly DECP diff and RSS watchlists work. BOAMP and P8 need a reliable contract join. --> Need to install cronjob
-- [ ] **Phase 4: influence track (stretch).** Link HATVP organisations to SIREN, load Assemblée amendments and votes, implement I1 to I3.
+- [x] **Phase 4: influence track (stretch).** Load HATVP organisations and Assembly amendments and votes. I1 and I2 need reviewed local evidence. I3 uses exact SIREN links.
 - [ ] **Phase 5: narrative.** One end-to-end case study with a supplier graph and evidence cards.
 
 **Cut line:** stop after phase 3 if time is short.
@@ -212,4 +212,12 @@ The database keeps past alerts, and repeated runs do not create duplicates. If R
 
 BOAMP notices do not give a safe join to DECP markets in the source inspected here. Phase 3 does not create P8 flags or BOAMP early alerts. Add P8 only after a verified contract key or a tested match method exists.
 
-Hémicycle provides company data in Phase 2 and parliamentary data in later phases. Phase 0 does not use its API.
+Run Phase 4 after Phase 1:
+
+```bash
+uv run python -m diaphanous_lex.phase4 --database decp.duckdb
+```
+
+The command loads a bounded Hémicycle sample and creates `influence_flags`. It uses the API key from `AppSecrets`. I3 links suppliers to registered organisations by SIREN, including markets with several suppliers. I1 and I2 need reviewed local action and declaration files because the API lacks these datasets. Without those files, only I3 can produce flags. See the [Phase 4 evidence reference](docs/reference/phase4.md) for file fields, limits, and confidence levels.
+
+Hémicycle provides company data in Phase 2 and parliamentary data in Phase 4. Phase 0 does not use its API.

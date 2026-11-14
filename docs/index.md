@@ -13,7 +13,7 @@ _None yet._
 _None yet._
 
 ## Reference
-_None yet._
+- [Phase 4 evidence](reference/phase4.md) — API limits, local evidence fields, and influence rules (updated 2026-11-14).
 
 ## Explanation
 _None yet._

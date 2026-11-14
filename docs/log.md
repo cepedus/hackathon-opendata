@@ -8,3 +8,7 @@ Format: `## [YYYY-MM-DD] <ingest|edit|lint> | <title>`
 Query the history without opening the file: `grep "^## \[" docs/log.md | tail -20`
 
 ---
+
+## [2026-11-14] ingest | Phase 4 evidence
+
+Add the Phase 4 command, evidence fields, source gaps, and confidence limits. Link the reference from the index and README.
