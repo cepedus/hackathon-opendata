@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Project name: hackathon_opendata
+Project name: diaphanous_lex
 Primary language: Python 3.14
 
 Canonical source for how AI coding agents work in this repository.
@@ -37,7 +37,7 @@ Style rules:
 - No `from __future__ import annotations`. Use `Self` for forward refs.
 - Never populate `__init__` files unless explicitly asked. `__init__.py` stays
   empty, but present, unless the request says otherwise.
-- Always use absolute imports (e.g. `from hackathon_opendata.utils import X`), never
+- Always use absolute imports (e.g. `from diaphanous_lex.utils import X`), never
   relative ones.
 
 ## 3. Plan, then build, then review

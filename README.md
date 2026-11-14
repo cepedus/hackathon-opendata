@@ -1,4 +1,4 @@
-# hackathon-opendata
+# diaphanous-lex
 
 
 ## Development

@@ -7,7 +7,7 @@ source = "uv-dynamic-versioning"
 
 [tool.hatch.build.targets.wheel]
 packages = [
-    "hackathon_opendata"
+    "diaphanous_lex",
 ]
 
 [tool.uv-dynamic-versioning]
@@ -17,7 +17,7 @@ pattern = "default-unprefixed"
 bump = true
 
 [project]
-name = "hackathon-opendata"
+name = "diaphanous-lex"
 dynamic = ["version"]
 readme = "README.md"
 classifiers = [
@@ -25,6 +25,9 @@ classifiers = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "httpx2>=2.16.0",
+    "pydantic>=2.14.3",
+    "trafilatura>=2.3.1",
 ]
 
 [tool.uv]
@@ -94,6 +97,6 @@ convention = "google"
 python-version = "3.14"
 preset = "strict"
 project-includes = [
-    "hackathon_opendata",
+    "diaphanous_lex",
     "tests"
 ]
