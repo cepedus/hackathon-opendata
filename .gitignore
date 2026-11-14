@@ -3,6 +3,8 @@
 .vscode
 .DS_Store
 
+conf/secrets.env
+
 # Base Python
 __pycache__/
 *.py[codz]
