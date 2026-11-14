@@ -4,6 +4,11 @@
 .DS_Store
 
 conf/secrets.env
+*.duckdb
+*.duckdb.wal
+decp.parquet
+decp.parquet.part
+.decp.parquet.*
 
 # Base Python
 __pycache__/

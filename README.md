@@ -108,7 +108,7 @@ Coverage warning: declarations of interests only cover certain officials, so abs
 
 ## Roadmap
 
-- [ ] **Phase 0: setup.** Repo, DuckDB schema, load the DECP Parquet file.
+- [x] **Phase 0: setup.** Repo, DuckDB schema, load the DECP Parquet file.
 - [ ] **Phase 1: procurement core.** Normalize to one row per market, add the dated threshold table, implement P1, P2, P3. This is already demo-able.
 - [ ] **Phase 2: enrichment.** Add SIRENE data for suspect suppliers (cached), implement P4 to P7.
 - [ ] **Phase 3: alerts.** Nightly job that diffs new DECP data, applies the rules, and notifies watchlists (buyer, SIREN, department, CPV). Add BOAMP for early signals and P8.
@@ -163,3 +163,17 @@ Run full suite of CI tests:
 ```bash
 make ci
 ```
+
+For Phase 0, download the current `decp.parquet` from the [DECP dataset page](https://www.data.gouv.fr/datasets/donnees-essentielles-de-la-commande-publique-consolidees-format-tabulaire) and load it into DuckDB:
+
+```bash
+uv run python -m diaphanous_lex.decp --database decp.duckdb
+```
+
+The command replaces the local `decp.parquet` file and the `decp_raw` table. The old file stays unchanged if the download fails. DuckDB uses the file schema for the table. The old table does not change if the file has no `uid` column. To use a local file without a download, give its path:
+
+```bash
+uv run python -m diaphanous_lex.decp /path/to/decp.parquet --database decp.duckdb
+```
+
+Hémicycle provides parliamentary data for a later phase. Phase 0 does not use its API.
