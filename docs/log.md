@@ -57,3 +57,10 @@ Place connectors and rules after the product explanation.
 Separate the current prototype from a proposed dashboard pilot.
 Place external alerts, editable automatic investigation drafts, investigation tracking, and a later feedback loop after the first working release.
 Add checks for the story order, release gate, and human review conditions.
+
+## [2026-11-14] ingest | Balise executive summary
+
+Add `SUMMARY.md` with the target users, problem, product vision, current prototype, and proposed investigation support features.
+Describe the completed run and buyer case separately from the product proposal.
+State the five case indicators, duplicate publication concern, source limits, and document review priorities.
+Link the summary from the documentation index.

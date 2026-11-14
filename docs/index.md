@@ -23,6 +23,7 @@ Use this catalog to select a tutorial, task guide, reference, or explanation. Th
 
 ## Explanation
 
+- [Balise executive summary](../SUMMARY.md) - Project purpose, current scope, buyer case, evidence limits, and proposed next steps (updated 2026-11-14).
 - [Data flow and evidence limits](explanation/data-and-evidence.md) — Local phase boundaries, company identity, indicator meaning, and source coverage limits (updated 2026-11-14).
 
 ## Maintenance
