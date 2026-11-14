@@ -4,6 +4,7 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import * as runtime from "react/jsx-runtime"
 import remarkGfm from "remark-gfm"
+import { DeckProvider } from "@samuelcolvin/deckx"
 
 process.chdir(import.meta.dir)
 const source = await Bun.file("deck.mdx").text()
@@ -14,12 +15,36 @@ assert.equal(config.theme, "dark")
 assert(!/<Slide\b[^>]*\btheme=/.test(source), "Keep one palette across the deck")
 assert(!source.includes("—"))
 assert(!/<script\b[^>]*\bsrc=|<link\b[^>]*\brel=["']stylesheet/i.test(html))
+assert.match(html, /#cover\s*\{\s*padding-bottom:\s*0;?\s*\}/, "Reserve enough space for cover content")
+assert.match(html, /#cover\s+\.slide-body\s*\{\s*justify-content:\s*flex-start;?\s*\}/,
+  "Keep cover content below the header")
+assert.match(html, /\.slide h1\{[^}]*font-size:2\.55rem;[^}]*line-height:1\.15;[^}]*flex-shrink:0[;}]/,
+  "Use one fixed title size across content slides")
+assert.match(html, /\.slide \.slide-body\s*>\s*\.eyebrow\{[^}]*margin:0 0 1\.1rem;[^}]*flex-shrink:0[;}]/,
+  "Keep title positions independent of tight paragraph spacing")
+assert.match(html, /\.slide-footer\{[^}]*position:static;[^}]*flex-shrink:0[;}]/,
+  "Reserve a separate footer row")
+assert.match(html, /\.slide \.slide-content\{overflow:auto;?\}/,
+  "Keep excess content inside the content area")
+assert.match(html, /#problem \.columns\{gap:18px;margin:12px 0;?\}/,
+  "Use compact panel gaps on slide 3")
+assert.match(html, /#problem \.panel\{padding:18px;?\}/,
+  "Reserve more space for slide 3 text")
+assert.match(html, /#problem \.panel p\{font-size:1\.05rem;line-height:1\.45;?\}/,
+  "Use readable compact text on slide 3")
+assert.match(source, /<Slide\b[^>]*id="solution"[^>]*space="tight"/,
+  "Use compact spacing on the dashboard slide")
+assert.match(html, /#solution \.split\{gap:22px;margin:4px 0;?\}/)
+assert.match(html, /#solution \.panel\{padding:18px;?\}/)
+assert.match(html, /#solution \.panel li\{font-size:1\.05rem;?\}/)
 
 const { default: Content } = await evaluate(
   source.replace('from "deckx"', 'from "@samuelcolvin/deckx"'),
   { ...runtime, baseUrl: import.meta.url, remarkPlugins: [remarkGfm] },
 )
-const rendered = renderToStaticMarkup(createElement(Content))
+const rendered = renderToStaticMarkup(createElement(DeckProvider, { value: config }, createElement(Content)))
+assert.equal((rendered.match(/class="slide-footer"/g) ?? []).length, 12)
+assert.equal(rendered.split(config.footer).length - 1, 12)
 assert.equal((rendered.match(/<section\b[^>]*class="slide(?:[ "])/g) ?? []).length, 12)
 const ids = [...source.matchAll(/<Slide\b[^>]*\bid="([^"]+)"/g)].map(match => match[1])
 assert.equal(new Set(ids).size, 12)

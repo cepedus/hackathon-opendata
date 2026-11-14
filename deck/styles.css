@@ -13,13 +13,14 @@
   --accent-tertiary: #98d8bd;
   --accent-aqua: #98d8bd;
   --font-body: "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --slide-padding: 30px 44px 34px;
+  --slide-padding: 30px 44px 16px;
 }
 
 .slide { background-image: radial-gradient(ellipse at top right, #98d8bd0b, transparent 65%); }
-.slide h1 { font-size: 2.55rem; margin-bottom: 0.65em; }
+.slide h1 { font-size: 2.55rem; line-height: 1.15; margin: 0 0 0.65em; flex-shrink: 0; }
 .slide h2 { font-size: 1.45rem; font-weight: 600; }
 .slide .eyebrow { color: var(--accent); font: 600 0.75rem var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.1rem; }
+.slide .slide-body > .eyebrow { margin: 0 0 1.1rem; flex-shrink: 0; }
 .slide .metrics, .slide .columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin: 18px 0; }
 .slide .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px; margin: 8px 0; }
 .slide .stat { font-size: 3.2rem; font-weight: 600; line-height: 1.1; color: var(--accent-aqua); letter-spacing: -0.045em; margin-bottom: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -37,10 +38,19 @@
 .slide .pipeline span { font-size: 0.9rem; margin-top: 8px; }
 .slide a { text-decoration: underline; text-underline-offset: 3px; }
 .slide a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-.slide-footer { opacity: 1; }
+.slide .slide-content { overflow: auto; }
+.slide-footer { position: static; flex-shrink: 0; padding: 0 44px 12px; text-align: right; opacity: 1; }
+#cover { padding-bottom: 0; }
+#cover .slide-body { justify-content: flex-start; }
 #cover .metrics { margin-top: 30px; }
 #cover h1 { font-size: 4.4rem; }
 #cover .source { margin-top: 8px; }
+#problem .columns { gap: 18px; margin: 12px 0; }
+#problem .panel { padding: 18px; }
+#problem .panel p { font-size: 1.05rem; line-height: 1.45; }
+#solution .split { gap: 22px; margin: 4px 0; }
+#solution .panel { padding: 18px; }
+#solution .panel li { font-size: 1.05rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .deck-presenter .slide { animation: none; transition: none; }
