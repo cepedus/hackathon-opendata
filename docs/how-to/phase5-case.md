@@ -12,7 +12,7 @@ This example uses a buyer from the local DECP snapshot:
 uv run python -m diaphanous_lex.phase5 --buyer 20009461300011 --output reports/case.html
 ```
 
-Open `reports/case.html` in a browser. The file needs no server, JavaScript, or external assets. Use `--database` to select another DuckDB file. Use a different `--buyer` SIRET to select another case.
+Open `reports/case.html` in a browser. The file needs no server, JavaScript, or external assets. It includes an amounts histogram with native meters and a data table. Use `--database` to select another DuckDB file. Use a different `--buyer` SIRET to select another case.
 
 ## Present the evidence
 
@@ -24,6 +24,14 @@ Open `reports/case.html` in a browser. The file needs no server, JavaScript, or 
 6. Record alternative explanations before publication. A framework agreement, a specialist supplier, or a source gap can explain the pattern.
 
 In the local snapshot checked on 2026-11-14, this buyer has 23 normalized markets. Their dates span 2022-10-24 to 2026-03-11. Known positive original amounts total EUR 5,069,807.87. The report shows three P1 indicators and one I3 company link. These counts describe the loaded data, not an independent investigation. New source data can change the example.
+
+## Review the new evidence views
+
+The histogram groups original award amounts by calendar year and applicable threshold. Each band spans 10% of that threshold. The last band contains amounts at or above 200%. Missing, non-positive, non-finite, and uncovered amounts do not enter the histogram.
+
+P8 cards also work for buyers with no normalized DECP markets. Their report shows zero markets and the BOAMP evidence, not synthetic DECP rows. An unknown buyer with no markets or indicators still causes an error.
+
+Relevant reviewed I1 and I2 links appear as cards and an amendment timeline. The report selects them through exact supplier SIRENs or registered organisation identities. It does not infer a link from a shared name. A report without reviewed links states that limit.
 
 ## Control report size
 

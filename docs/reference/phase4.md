@@ -6,17 +6,32 @@
 uv run python -m diaphanous_lex.phase4 --database decp.duckdb
 ```
 
-The command needs the Phase 1 tables and `HEMICYCLE_API_KEY`. `AppSecrets` reads the key from the environment or `conf/secrets.env`. Hémicycle supplies the HATVP register, Assembly amendments, public ballots, and individual votes. The API version is `2026-10-01`.
+A source refresh needs the Phase 1 tables and `HEMICYCLE_API_KEY`. Offline updates use existing source tables without a key. `AppSecrets` reads the key from the environment or `conf/secrets.env`. Hémicycle supplies the HATVP register, Assembly amendments, public ballots, and individual votes. The API version is `2026-10-01`.
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--organizations` | 10000 | Maximum register rows |
 | `--amendments` | 200 | Maximum amendment rows, ordered by deposit date |
 | `--ballots` | 2 | Maximum ballots, ordered by vote date |
-| `--actions` | none | Local JSON array of reviewed HATVP actions |
-| `--interests` | none | Local JSON array of reviewed company interests |
+| `--actions` | Preserve stored records | Local JSON array of reviewed HATVP actions |
+| `--interests` | Preserve stored records | Local JSON array of reviewed company interests |
+| `--offline` | False | Reuse source tables without API requests |
 
 The API returns the latest dates first. Each ballot includes up to 2000 individual votes. Limits control cost and scope, not a complete history. `influence_coverage` records the limits and row counts. HATVP actions and declarations are not available in the inspected Hémicycle catalog. Without local evidence, I1 and I2 produce no flags.
+
+A source refresh preserves stored actions and interests when their options are absent.
+
+## Offline evidence update
+
+After one source load, import reviewed files without more API requests:
+
+```bash
+uv run python -m diaphanous_lex.phase4 --database decp.duckdb --offline --actions /path/to/actions.json --interests /path/to/interests.json
+```
+
+An omitted file preserves the corresponding stored records. An explicit empty array clears them. The command updates evidence counts and indicators in one transaction without a change to source fetch dates.
+
+Tests use marked fixtures. They do not provide verified live actions or declarations. Review real HATVP and Assembly sources before you supply production files.
 
 ## Local action records
 

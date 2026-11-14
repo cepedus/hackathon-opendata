@@ -26,3 +26,9 @@ Use source modules, command parsers, tests, and the nightly installer as the ref
 ## [2026-11-14] ingest | BOAMP matching and P8
 
 Document the official BOAMP source, bounded API fetch, local records, exact references, and snapshot coverage. Add the 60-day default grace period, match statuses, P8 alert behavior, and report limits. Update the command reference, nightly guide, case guide, data explanation, index, and README.
+
+## [2026-11-14] ingest | Review fixes and remaining rule support
+
+Document the P3 partition fix, strict supplier identifier checks, and P8-only reports. Add the native amounts histogram, P9 conditions, dated headcount bounds, and verified executive references. Explain offline influence updates, evidence preservation, and the reviewed report timeline.
+
+Live I1/I2 and company-role evidence still needs verified source records. Tests contain marked examples, not production facts.

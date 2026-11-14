@@ -8,7 +8,7 @@ from typing import Annotated, Any, Self
 from urllib.request import Request, urlopen
 
 import duckdb
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, model_validator
 
 from diaphanous_lex.conf import AppSecrets
 
@@ -178,6 +178,44 @@ GROUP BY o.id, o.siren
 """
 
 
+def rebuild_influence(database: Path, actions: Path | None = None, interests: Path | None = None) -> int:
+    """Update reviewed evidence and rebuild indicators without API requests.
+
+    Returns:
+        The indicator count.
+
+    Raises:
+        ValueError: An evidence file is not a JSON array.
+    """
+    replacements = []
+    for path, model, table in ((actions, Action, "influence_actions"), (interests, Interest, "influence_interests")):
+        if path is not None:
+            payload = json.loads(path.read_text())
+            if not isinstance(payload, list):
+                raise ValueError("Influence evidence must be a JSON array")
+            replacements.append(
+                (table, [tuple(model.model_validate(row).model_dump(mode="json").values()) for row in payload])
+            )
+    with duckdb.connect(str(database)) as connection:
+        connection.execute("BEGIN")
+        try:  # ruff: ignore[too-many-statements-in-try-clause]
+            for table, rows in replacements:
+                connection.execute(f"DELETE FROM {table}")
+                if rows:
+                    marks = ",".join("?" for _ in rows[0])
+                    connection.executemany(f"INSERT INTO {table} VALUES ({marks})", rows)
+            connection.execute("CREATE OR REPLACE TABLE influence_flags AS " + " UNION ALL ".join((I1, I2, I3)))
+            connection.execute("""UPDATE influence_coverage SET
+                action_count = (SELECT count(*) FROM influence_actions),
+                interest_count = (SELECT count(*) FROM influence_interests)""")
+            count = connection.execute("SELECT count(*) FROM influence_flags").fetchall()[0][0]
+            connection.execute("COMMIT")
+        except Exception:
+            connection.execute("ROLLBACK")
+            raise
+    return count
+
+
 def build_phase4(
     database: Path,
     actions: Path | None = None,
@@ -197,12 +235,12 @@ def build_phase4(
     if not 1 <= amendments <= 10000 or not 0 <= ballots <= 20 or not 1 <= organizations <= 20000:
         raise ValueError("Invalid Phase 4 sample limits")
     action_rows = (
-        [Action.model_validate(row).model_dump(mode="json") for row in json.loads(actions.read_text())]
+        [row.model_dump(mode="json") for row in TypeAdapter(list[Action]).validate_json(actions.read_text())]
         if actions
         else []
     )
     interest_rows = (
-        [Interest.model_validate(row).model_dump(mode="json") for row in json.loads(interests.read_text())]
+        [row.model_dump(mode="json") for row in TypeAdapter(list[Interest]).validate_json(interests.read_text())]
         if interests
         else []
     )
@@ -216,6 +254,15 @@ def build_phase4(
             raise ValueError("Invalid ballot reference")
         votes.extend(fetch_rows("votes", 2000, uid))
     with duckdb.connect(str(database)) as connection:
+        tables = {row[0] for row in connection.execute("SHOW TABLES").fetchall()}
+        for path, table, records in (
+            (actions, "influence_actions", action_rows),
+            (interests, "influence_interests", interest_rows),
+        ):
+            if path is None and table in tables:
+                result = connection.execute(f"SELECT * FROM {table}")
+                columns = [column[0] for column in result.description]
+                records.extend(dict(zip(columns, row, strict=True)) for row in result.fetchall())
         connection.execute("BEGIN")
         try:
             connection.execute(
@@ -290,6 +337,13 @@ if __name__ == "__main__":
     parser.add_argument("--amendments", type=int, default=200)
     parser.add_argument("--ballots", type=int, default=2)
     parser.add_argument("--organizations", type=int, default=10000)
+    parser.add_argument("--offline", action="store_true", help="Reuse source tables without API requests")
     args = parser.parse_args()
-    count = build_phase4(args.database, args.actions, args.interests, args.amendments, args.ballots, args.organizations)
+    count = (
+        rebuild_influence(args.database, args.actions, args.interests)
+        if args.offline
+        else build_phase4(
+            args.database, args.actions, args.interests, args.amendments, args.ballots, args.organizations
+        )
+    )
     print(f"Built {count} influence indicators. Coverage is limited to the loaded evidence.")

@@ -8,7 +8,7 @@ from unittest.mock import patch
 import duckdb
 import pytest
 
-from diaphanous_lex.phase4 import Action, Interest, build_phase4, fetch_rows, query_dataset
+from diaphanous_lex.phase4 import Action, Interest, build_phase4, fetch_rows, query_dataset, rebuild_influence
 
 
 def test_phase4_exact_links_and_atomic_update(tmp_path: Path) -> None:
@@ -68,7 +68,7 @@ def test_phase4_exact_links_and_atomic_update(tmp_path: Path) -> None:
         "scrutins": [{"uid": "v1", "date_scrutin": "2025-06-01", "titre": "Public vote"}],
         "votes": [{"scrutin_ref": "v1", "acteur_ref": "PA123", "position": "pour"}],
     }
-    with patch("diaphanous_lex.phase4.fetch_rows", side_effect=list(rows.values()) * 2):
+    with patch("diaphanous_lex.phase4.fetch_rows", side_effect=list(rows.values()) * 3):
         assert build_phase4(database, actions, interests) == 3
         with duckdb.connect(str(database), read_only=True) as connection:
             assert connection.execute("SELECT rule_id, reference_ids FROM influence_flags ORDER BY 1").fetchall() == [
@@ -77,6 +77,8 @@ def test_phase4_exact_links_and_atomic_update(tmp_path: Path) -> None:
                 ("I3", ["market-1"]),
             ]
             assert connection.execute("SELECT count(*) FROM influence_votes").fetchall()[0][0] == 1
+        assert rebuild_influence(database) == 3
+        assert build_phase4(database) == 3
         rows["representants_interets"].append(rows["representants_interets"][0])
         with pytest.raises(duckdb.ConstraintException):
             build_phase4(database, actions, interests)
@@ -86,6 +88,17 @@ def test_phase4_exact_links_and_atomic_update(tmp_path: Path) -> None:
         Action.model_validate({**action, "valid_until": "2024-01-01"})
     with pytest.raises(ValueError, match="source"):
         Interest.model_validate({**interest, "source_url": "http://www.hatvp.fr/"})
+    actions.write_text("{}")
+    with patch("diaphanous_lex.phase4.fetch_rows") as fetch:
+        with pytest.raises(ValueError, match="list_type"):
+            build_phase4(database, actions)
+        fetch.assert_not_called()
+    actions.write_text("[]")
+    assert rebuild_influence(database, actions=actions) == 2
+    interests.write_text("{}")
+    with pytest.raises(ValueError, match="JSON array"):
+        rebuild_influence(database, interests=interests)
+    assert rebuild_influence(database) == 2
 
 
 def test_phase4_api_settings_and_pagination() -> None:

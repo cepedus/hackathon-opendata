@@ -92,6 +92,6 @@ P8 uses the existing first-run baseline and duplicate prevention. A snapshot dat
 
 A Phase 3 run without BOAMP options excludes stored P8 results from new alerts. It retains the previous BOAMP tables and alert history. Refresh BOAMP explicitly before you use its stored results in a report.
 
-Phase 5 includes available P8 cards for buyers with normalized DECP markets. It shows the BOAMP evidence but no missing DECP source rows. It cannot export a buyer that has no normalized markets.
+Phase 5 includes available P8 cards, including buyers with no normalized DECP markets. It shows the BOAMP evidence and zero markets, not synthetic DECP rows.
 
 The default nightly installer does not enable BOAMP. Add the options to its cron entry and supply the correct snapshot coverage date for each run. Neither an exact mismatch nor a P8 alert proves a legal publication failure.

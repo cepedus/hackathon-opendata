@@ -12,7 +12,9 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 import duckdb
+from pydantic import TypeAdapter
 
+from diaphanous_lex.company_evidence import CompanyEvidence
 from diaphanous_lex.conf import AppSecrets
 from diaphanous_lex.decp import DATASET
 from diaphanous_lex.phase1 import SOURCE
@@ -175,19 +177,71 @@ HAVING count(DISTINCT c.siren) >= 2
 """
 
 
-def build_phase2(database: Path, probabilities: Path, max_suppliers: int = 25) -> tuple[int, int]:
+P5_HEADCOUNT = f"""
+SELECT 'P5' AS rule_id, 0.5::DOUBLE AS score, m.buyer_id, m.supplier_id, [m.uid] AS uids,
+    to_json(struct_pack(headcount_max := min(e.headcount_max), amount_eur := m.amount_eur,
+        notification_date := m.notification_date,
+        periods := list(DISTINCT struct_pack(valid_from := e.valid_from, valid_until := e.valid_until)),
+        max_headcount := ?, min_contract_eur := ?, sources := list_sort(list(DISTINCT e.source_url)),
+        note := 'Dated headcount is small relative to the award. Subcontractors can explain this.')) AS evidence,
+    '{SOURCE}' AS source_url
+FROM decp_markets m JOIN company_evidence e ON left(m.supplier_id, 9) = e.siren
+    AND m.notification_date BETWEEN e.valid_from AND e.valid_until
+WHERE e.headcount_max IS NOT NULL AND isfinite(m.amount_eur) AND m.amount_eur >= ?
+    AND regexp_full_match(m.supplier_id, '[0-9]{{14}}')
+GROUP BY m.uid, m.buyer_id, m.supplier_id, m.amount_eur, m.notification_date
+HAVING count(DISTINCT e.headcount_max) = 1 AND max(e.headcount_max) <= ?
+"""
+
+P7_EXECUTIVE = f"""
+SELECT DISTINCT 'P7' AS rule_id, 0.5::DOUBLE AS score, a.buyer_id, NULL::VARCHAR AS supplier_id,
+    list_sort([a.uid, b.uid]) AS uids,
+    to_json(struct_pack(executive_ref := person_ref,
+        supplier_ids := list_sort([a.supplier_id, b.supplier_id]),
+        company_sources := list_sort([ea.source_url, eb.source_url]),
+        valid_from := greatest(ea.valid_from, eb.valid_from), valid_until := least(ea.valid_until, eb.valid_until),
+        note := 'Verified public executive identity, not proof of bid rotation.')) AS evidence,
+    '{SOURCE}' AS source_url
+FROM decp_markets a JOIN decp_markets b ON a.buyer_id = b.buyer_id AND a.uid < b.uid
+    AND left(a.supplier_id, 9) <> left(b.supplier_id, 9)
+JOIN company_evidence ea ON left(a.supplier_id, 9) = ea.siren
+JOIN company_evidence eb ON left(b.supplier_id, 9) = eb.siren
+CROSS JOIN unnest(list_intersect(ea.executive_refs, eb.executive_refs)) p(person_ref)
+WHERE a.notification_date BETWEEN greatest(ea.valid_from, eb.valid_from) AND least(ea.valid_until, eb.valid_until)
+    AND b.notification_date BETWEEN greatest(ea.valid_from, eb.valid_from) AND least(ea.valid_until, eb.valid_until)
+    AND regexp_full_match(a.buyer_id, '[0-9]{{14}}')
+    AND regexp_full_match(a.supplier_id, '[0-9]{{14}}') AND regexp_full_match(b.supplier_id, '[0-9]{{14}}')
+"""
+
+
+def build_phase2(
+    database: Path,
+    probabilities: Path,
+    max_suppliers: int = 25,
+    company_evidence: Path | None = None,
+    max_headcount: int = 9,
+    min_contract_eur: float = 1000000,
+) -> tuple[int, int]:
     """Cache selected companies and replace the Phase 2 indicator table.
 
     Returns:
         The number of new cache entries and the number of indicators.
 
     Raises:
-        ValueError: The supplier limit is negative.
+        ValueError: A supplier limit, rule limit, or evidence record is invalid.
     """
     if max_suppliers < 0:
         raise ValueError("Supplier limit must be zero or greater")
     if not probabilities.is_file():
         raise ValueError("NAF and CPV file does not exist")
+    if max_headcount < 0 or not 0 < min_contract_eur < float("inf"):
+        raise ValueError("Invalid headcount rule limits")
+    evidence_rows = None
+    if company_evidence is not None:
+        evidence_rows = [
+            row.model_dump(mode="json")
+            for row in TypeAdapter(list[CompanyEvidence]).validate_json(company_evidence.read_text())
+        ]
     with duckdb.connect(str(database)) as connection:
         connection.execute("""CREATE TABLE IF NOT EXISTS supplier_cache (
             siren VARCHAR PRIMARY KEY, created DATE, address VARCHAR, fetched_at TIMESTAMP)""")
@@ -216,7 +270,17 @@ def build_phase2(database: Path, probabilities: Path, max_suppliers: int = 25) -
                 [siren, created, address],
             )
         connection.execute("BEGIN")
-        try:
+        try:  # ruff: ignore[too-many-statements-in-try-clause]
+            connection.execute("""CREATE TABLE IF NOT EXISTS company_evidence (
+                siren VARCHAR, valid_from DATE, valid_until DATE, source_url VARCHAR,
+                headcount_max INTEGER, executive_refs VARCHAR[])""")
+            if evidence_rows is not None:
+                connection.execute("DELETE FROM company_evidence")
+                if evidence_rows:
+                    connection.executemany(
+                        "INSERT INTO company_evidence VALUES (?, ?, ?, ?, ?, ?)",
+                        [tuple(row.values()) for row in evidence_rows],
+                    )
             connection.execute(
                 """CREATE OR REPLACE TABLE naf_cpv_probabilities AS
                 SELECT *, sum(nb_marches) OVER (PARTITION BY activite_nomenclature, activite_code) AS total_markets
@@ -228,6 +292,11 @@ def build_phase2(database: Path, probabilities: Path, max_suppliers: int = 25) -
                 [str(probabilities)],
             )
             connection.execute("CREATE OR REPLACE TABLE phase2_flags AS " + " UNION ALL ".join((P4, P5, P6, P7)))
+            connection.execute(
+                "INSERT INTO phase2_flags " + P5_HEADCOUNT,
+                [max_headcount, min_contract_eur, min_contract_eur, max_headcount],
+            )
+            connection.execute("INSERT INTO phase2_flags " + P7_EXECUTIVE)
             total = connection.execute("SELECT count(*) FROM phase2_flags").fetchall()[0][0]
             connection.execute("COMMIT")
         except Exception:
@@ -241,7 +310,17 @@ if __name__ == "__main__":
     parser.add_argument("--database", type=Path, default=Path("decp.duckdb"), help="DuckDB file")
     parser.add_argument("--probabilities", type=Path, help="Local NAF and CPV CSV file")
     parser.add_argument("--max-suppliers", type=int, default=25, help="Maximum company API requests per run")
+    parser.add_argument("--company-evidence", type=Path, help="Reviewed dated company evidence as a JSON array")
+    parser.add_argument("--max-headcount", type=int, default=9)
+    parser.add_argument("--min-contract-eur", type=float, default=1000000)
     args = parser.parse_args()
     csv = args.probabilities or download_probabilities(Path("probabilites-naf-cpv.csv"))
-    cached, flags = build_phase2(args.database, csv, args.max_suppliers)
+    cached, flags = build_phase2(
+        args.database,
+        csv,
+        args.max_suppliers,
+        args.company_evidence,
+        args.max_headcount,
+        args.min_contract_eur,
+    )
     print(f"Cached {cached} suppliers and built {flags} Phase 2 indicators in {args.database}")

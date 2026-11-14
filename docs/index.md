@@ -15,7 +15,8 @@ Use this catalog to select a tutorial, task guide, reference, or explanation. Th
 ## Reference
 
 - [Command reference](reference/commands.md) — Options, defaults, prerequisites, and selector formats for Phase 0 to Phase 5 (updated 2026-11-14).
-- [Procurement tables and rules](reference/procurement.md) — Market normalization, thresholds, P1 to P7 conditions, cache behavior, and alert state (updated 2026-11-14).
+- [Procurement tables and rules](reference/procurement.md) — Market normalization, thresholds, P1 to P9 conditions, cache behavior, and alert state (updated 2026-11-14).
+- [Dated company evidence](reference/company-evidence.md) — Reviewed headcount bounds, executive identifiers, date limits, and P5/P7 controls (updated 2026-11-14).
 - [BOAMP matching and P8](reference/boamp.md) — Source formats, exact contract matches, grace periods, coverage tables, and snapshot gap alerts (updated 2026-11-14).
 - [Phase 4 evidence](reference/phase4.md) — API limits, local evidence fields, and influence rules (updated 2026-11-14).
 

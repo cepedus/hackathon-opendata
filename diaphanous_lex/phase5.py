@@ -19,10 +19,13 @@ RULES = {
     "P2": "Original amount from 90% to less than 100% of the dated threshold.",
     "P3": "Same buyer, supplier, and CPV within 30 days, with a total at or above the threshold.",
     "P4": "The last amendment raises the original amount by at least 50%.",
-    "P5": "Company creation less than 365 days before the award.",
+    "P5": "Recent company creation or a large award relative to dated headcount evidence.",
     "P6": "A rare NAF and CPV pair in the reference table, not an independent sector check.",
-    "P7": "Different supplier SIRENs share a registered address for this buyer. A common office can cause this flag.",
+    "P7": "Different supplier SIRENs share an address or a verified executive. Lawful business links can explain this.",
     "P8": "BOAMP award has no exact buyer and contract reference in the dated DECP snapshot after the grace period.",
+    "P9": "The source states no competition or at most one offer. Legal exceptions can apply.",
+    "I1": "Time overlap on a reviewed text reference, not proof of influence.",
+    "I2": "A declared company interest and an exact company citation, not proof of a conflict.",
     "I3": "Exact SIREN identity between a supplier and a registered organisation, not proof of influence.",
 }
 
@@ -113,7 +116,12 @@ def card(
     headers = [column[0] for column in connection.description]
     sources = [source] if source else []
     if isinstance(payload, dict):
-        sources.extend(value for value in payload.values() if isinstance(value, str) and value.startswith("https://"))
+        sources.extend(
+            url
+            for value in payload.values()
+            for url in (value if isinstance(value, list) else [value])
+            if isinstance(url, str) and url.startswith("https://")
+        )
     source_html = "".join(f"<li>{link(url)}</li>" for url in sorted(set(sources)))
     explanation = escape(RULES.get(rule, "Rule details in the evidence."))
     return (
@@ -126,6 +134,47 @@ def card(
         f"{' (limit reached)' if len(rows) > row_limit else ''}</summary>"
         + (table(headers, rows[:row_limit]) if rows else "<p>No source rows exist in this database snapshot.</p>")
         + "</details></article>"
+    )
+
+
+def histogram(connection: duckdb.DuckDBPyConnection) -> str:
+    """Render threshold-relative amounts with native meters and a data table.
+
+    Returns:
+        The accessible histogram, or a coverage message.
+    """
+    if "procurement_thresholds" not in {row[0] for row in connection.execute("SHOW TABLES").fetchall()}:
+        return "<p>No loaded threshold table exists for the amounts histogram.</p>"
+    rows = connection.execute("""WITH counts AS (
+        SELECT year(m.notification_date) AS year, t.amount_eur AS threshold,
+            least(floor(m.amount_eur / t.amount_eur * 10), 20)::INTEGER AS bin, count(*) AS markets
+        FROM report_markets m JOIN procurement_thresholds t ON m.contract_type = t.contract_type
+            AND m.notification_date >= t.valid_from
+            AND (t.valid_until IS NULL OR m.notification_date < t.valid_until)
+        WHERE m.amount_eur > 0 AND isfinite(m.amount_eur) GROUP BY ALL
+    ) SELECT y.year, y.threshold, b.bin, coalesce(c.markets, 0)
+    FROM (SELECT DISTINCT year, threshold FROM counts) y CROSS JOIN range(21) b(bin)
+    LEFT JOIN counts c ON c.year = y.year AND c.threshold = y.threshold AND c.bin = b.bin
+    ORDER BY 1, 2, 3""").fetchall()
+    if not rows:
+        return "<p>No positive finite award amounts have a loaded dated threshold.</p>"
+    maximum = max(row[3] for row in rows)
+    bars = "".join(
+        f"<li><label>{year}, {threshold} EUR, {band * 10}% to {'above' if band == 20 else str((band + 1) * 10) + '%'}: "
+        f'<meter min="0" max="{maximum}" value="{count}">{count}</meter> {count} markets</label></li>'
+        for year, threshold, band, count in rows
+    )
+    return (
+        "<h3>Amounts histogram</h3><p>Original amounts relative to the dated threshold, by calendar year. "
+        "Each interval includes its lower boundary, but not its upper boundary. "
+        "The last interval includes all higher amounts. "
+        "A bar near 100% alone does not establish contract division.</p><ul>"
+        + bars
+        + "</ul>"
+        + table(
+            ("Year", "Threshold EUR", "Lower boundary %", "Markets"),
+            [(year, threshold, band * 10, count) for year, threshold, band, count in rows],
+        )
     )
 
 
@@ -152,8 +201,6 @@ def export_case(
         count, start, end, total = connection.execute("""SELECT count(*),
             min(notification_date), max(notification_date),
             sum(amount_eur) FILTER (WHERE amount_eur > 0 AND isfinite(amount_eur)) FROM report_markets""").fetchall()[0]
-        if count == 0:
-            raise ValueError("No normalized markets exist for this buyer")
         flag_query = "SELECT rule_id, score, uids, evidence, source_url FROM procurement_flags WHERE buyer_id = ?"
         parameters = [buyer]
         for flag_table in ("phase2_flags", "boamp_flags"):
@@ -172,6 +219,25 @@ def export_case(
                 SELECT rule_id, score, list_sort(list_intersect(reference_ids, (SELECT list(uid) FROM report_markets))),
                     evidence, '' FROM influence_flags
                 WHERE rule_id = 'I3' AND list_has_any(reference_ids, (SELECT list(uid) FROM report_markets))""")
+        influence_timeline = "<p>No reviewed I1 or I2 links exist for these suppliers.</p>"
+        if {"influence_organizations", "influence_amendments", "influence_flags"} <= tables:
+            connection.execute("""CREATE TEMP TABLE report_company_sirens AS
+                SELECT DISTINCT left(r.titulaire_id, 9) AS siren FROM decp_raw r
+                JOIN report_markets m USING (uid) WHERE r.modification_id = 0
+                    AND r.titulaire_typeIdentifiant = 'SIRET' AND regexp_full_match(r.titulaire_id, '[0-9]{14}')""")
+            connection.execute("""CREATE TEMP TABLE report_influence AS SELECT * FROM influence_flags f
+                WHERE (rule_id = 'I2' AND json_extract_string(evidence, '$.siren') IN
+                    (SELECT siren FROM report_company_sirens))
+                OR (rule_id = 'I1' AND json_extract_string(evidence, '$.organization_id') IN
+                    (SELECT id FROM influence_organizations
+                        WHERE siren IN (SELECT siren FROM report_company_sirens)))""")
+            connection.execute("""INSERT INTO report_flags SELECT rule_id, score, []::VARCHAR[],
+                json_merge_patch(evidence, to_json(struct_pack(amendment_ids := reference_ids))),
+                'https://data.assemblee-nationale.fr/' FROM report_influence""")
+            timeline = connection.execute("""SELECT deposited, uid, text_ref, actor_ref FROM influence_amendments
+                WHERE uid IN (SELECT unnest(reference_ids) FROM report_influence) ORDER BY deposited, uid""").fetchall()
+            if timeline:
+                influence_timeline = table(("Amendment date", "Amendment ID", "Text", "Author"), timeline)
         suppliers = connection.execute(
             """SELECT r.titulaire_id AS supplier, count(DISTINCT r.uid) AS markets,
             CASE WHEN left(r.titulaire_id, 9) IN (SELECT siren FROM report_register)
@@ -188,6 +254,9 @@ def export_case(
             [max_cards],
         ).fetchall()
         flag_count = connection.execute("SELECT count(*) FROM report_flags").fetchall()[0][0]
+        if count == 0 and flag_count == 0:
+            raise ValueError("No normalized markets or indicators exist for this buyer")
+        amounts_histogram = histogram(connection)
         connection.execute("""CREATE TEMP TABLE report_rows AS
             SELECT r.uid, r.modification_id, r.acheteur_id, r.titulaire_id, r.montant, r.dateNotification,
                 r.codeCPV, r.sourceDataset, r.sourceFile
@@ -213,16 +282,18 @@ svg rect{{fill:#eef4fa;stroke:#334}} svg path{{stroke:#334;fill:none}} svg text{
 <p class="notice">Risk indicators, not findings of wrongdoing. Verify every source before publication.
 A register link shows company identity, not proof of influence.</p>
 <h2>1. Follow the award</h2><p>This buyer has {count} normalized markets,
-dated {escape(str(start))} to {escape(str(end))}.
+dated {escape(str(start)) if start else "Unknown"} to {escape(str(end)) if end else "Unknown"}.
 Known positive original amounts total {amount}.
 Each market contributes its amount once, including shared-supplier markets.</p>
 <p>This is an identifier-based case, not a named accusation.
 Missing, conflicting, and non-positive amounts do not enter the total.</p>
+{amounts_histogram}
 <h2>2. Follow the supplier</h2><p>First {len(suppliers)} suppliers by distinct market count,
 with a display limit of {max_suppliers}.
 Shared markets count for each supplier. Lines do not assign spend to a supplier.</p>
 {graph(buyer, suppliers)}{table(("Supplier SIRET", "Distinct markets", "HATVP register link"), suppliers)}
 <p>No loaded link does not prove absence from the register. Phase 4 coverage can be incomplete.</p>
+<h3>Reviewed influence timeline</h3>{influence_timeline}
 <h2>3. Check the evidence</h2><p>This buyer has {flag_count} loaded indicators. This report shows {len(flags)} cards,
 with a display limit of {max_cards}. Each card shows at most {max_rows} source rows for this buyer.</p>
 {cards or "<p>No loaded indicators match this buyer.</p>"}

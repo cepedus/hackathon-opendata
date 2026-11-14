@@ -16,6 +16,7 @@ Phase 0 stores the input schema without a fixed column list. It checks that `uid
 | `montant`, `montant_anomalie` | Amount and source quality marker |
 | `dateNotification`, `type`, `codeCPV` | Notification date, contract type, and CPV |
 | `titulaire_activite_code` | Supplier NAF for P6 |
+| `procedure`, `offresRecues` | Optional source procedure and offer count for P9 |
 | `sourceDataset`, `sourceFile` | Source references for Phase 5 report rows |
 
 Phase 1 uses original rows with `modification_id = 0`. It does not select the amount from `donneesActuelles`. The amendment identifier, not an amendment date, determines the last amendment for P4.
@@ -84,7 +85,7 @@ The score is the relative increase, rounded to three decimal places and capped a
 
 ### P5: recent company creation
 
-Join the normalized single supplier to `supplier_cache` on its first nine digits. Flag a positive original amount when notification falls from company creation through day 364 inclusive. This rule does not use headcount.
+Join the normalized single supplier to `supplier_cache` on its first nine digits. Flag a positive original amount when notification falls from company creation through day 364 inclusive. A separate size condition uses [dated headcount evidence](company-evidence.md), not an estimate from current company size.
 
 The score is `round(1 - age_days / 365.0, 3)`.
 
@@ -108,7 +109,13 @@ The optional [BOAMP comparison](boamp.md) uses exact buyer and contract referenc
 
 P8 has its own `boamp_flags` table. Its evidence identifies the source notice and the dated DECP snapshot. Its DECP market ID list is empty.
 
-P9, executive matches, and headcount checks do not exist in the procurement implementation.
+### P9: stated absence of competition
+
+Flag an original procedure that states no publicity or competition before the award, or an original offer count of zero or one. Each condition needs consistent, non-null values across all original rows. The rule accepts the three exact DECP labels that start with `Marché passé`, `Marché négocié`, or `Marché public négocié`.
+
+Each label must end with `sans publicité ni mise en concurrence préalable`. The score is 0.5. Unknown labels and adapted or negotiated procedures with competition do not qualify through the procedure condition. A consistent offer count can still qualify independently. Missing fields and negative offer counts do not qualify. Legal exceptions can explain the result.
+
+P7 also supports [verified executive references](company-evidence.md) with overlapping role periods.
 
 ## Indicator fields
 
@@ -116,7 +123,7 @@ Both `procurement_flags` and `phase2_flags` use these fields:
 
 | Field | Meaning |
 |---|---|
-| `rule_id` | P1 to P3, or P4 to P7 |
+| `rule_id` | P1 to P3 and P9, or P4 to P7 |
 | `score` | Rule score |
 | `buyer_id` | Buyer when available |
 | `supplier_id` | Single supplier when available, null for P7 |
@@ -130,7 +137,7 @@ Both `procurement_flags` and `phase2_flags` use these fields:
 
 Only suppliers with Phase 1 indicators enter the request queue. Requests use exact SIREN matches and cache absent companies with null values. Entries become eligible for refresh after 30 days, subject to the request limit.
 
-P5 and P7 read all available cache entries, not only fresh entries. A zero request limit can therefore use old company data. The code stores no executive names, raw addresses, or headcount.
+P5 and P7 read all available cache entries, not only fresh entries. A zero request limit can therefore use old company data. The cache stores no executive names, raw addresses, or headcount. A separate reviewed evidence table can store headcount bounds and official executive references.
 
 `naf_cpv_probabilities` contains `activite_nomenclature`, `activite_code`, `cpv`, `score`, `nb_marches`, and calculated `total_markets`. Phase 2 replaces this table from the CSV.
 

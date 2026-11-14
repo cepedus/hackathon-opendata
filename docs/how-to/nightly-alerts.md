@@ -2,7 +2,7 @@
 
 ## Create the first watch
 
-[Install the dependencies and configure API access](development.md) first. Run commands from the repository root. Phase 3 downloads both source files, loads DECP, builds P1 to P7, records changes, and exports RSS files.
+[Install the dependencies and configure API access](development.md) first. Run commands from the repository root. Phase 3 downloads both source files, loads DECP, builds P1 to P7 and P9, records changes, and exports RSS files.
 
 ```bash
 uv run python -m diaphanous_lex.phase3 --database decp.duckdb --watch buyer:12345678901234

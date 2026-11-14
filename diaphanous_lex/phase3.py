@@ -169,6 +169,9 @@ def run_phase3(
     decp_as_of: date | None = None,
     boamp_limit: int = 0,
     grace_days: int = 60,
+    company_evidence: Path | None = None,
+    max_headcount: int = 9,
+    min_contract_eur: float = 1000000,
 ) -> int:
     """Refresh source data, build indicators, and publish watchlist feeds.
 
@@ -198,7 +201,7 @@ def run_phase3(
         )
     load_decp(parquet, database)
     build_phase1(database)
-    build_phase2(database, probabilities, max_suppliers)
+    build_phase2(database, probabilities, max_suppliers, company_evidence, max_headcount, min_contract_eur)
     if records is not None and decp_as_of is not None:
         build_boamp(database, records, decp_as_of, grace_days)
     count = record_alerts(database, watches, include_boamp=records is not None)
@@ -220,6 +223,9 @@ if __name__ == "__main__":
     parser.add_argument("--boamp-limit", type=int, default=0, help="BOAMP fetch limit. Zero disables fetch.")
     parser.add_argument("--decp-as-of", type=date.fromisoformat, help="Coverage date of the DECP snapshot")
     parser.add_argument("--grace-days", type=int, default=60)
+    parser.add_argument("--company-evidence", type=Path)
+    parser.add_argument("--max-headcount", type=int, default=9)
+    parser.add_argument("--min-contract-eur", type=float, default=1000000)
     args = parser.parse_args()
     for watch in args.watch:
         parse_watch(watch)
@@ -246,5 +252,8 @@ if __name__ == "__main__":
         args.decp_as_of,
         args.boamp_limit,
         args.grace_days,
+        args.company_evidence,
+        args.max_headcount,
+        args.min_contract_eur,
     )
     print(f"Published {count} new watchlist alerts in {args.feeds}")

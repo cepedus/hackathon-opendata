@@ -39,7 +39,7 @@ The supplier graph counts distinct markets for each supplier, not supplier reven
 
 A SIRET identifies an establishment with 14 digits. Its first nine digits form the company SIREN. Procurement rules retain establishment identifiers when available. Company enrichment and I3 use SIREN for company identity.
 
-An exact company identifier supports an identity link. It does not establish a relationship between people, a policy decision, or misconduct. The implementation does not match people by name or infer executive links.
+An exact company identifier supports an identity link. It does not establish a relationship between people, a policy decision, or misconduct. The implementation does not match people by name. Executive links need exact reviewed official person references and overlapping role periods.
 
 ## What an indicator establishes
 
@@ -57,7 +57,7 @@ I1 shows time overlap on an exact reviewed text reference. I2 links an amendment
 
 These links do not prove influence or a conflict of interest. I3 confidence describes company identity only. Votes remain source evidence without an inferred amendment link.
 
-The nightly job does not publish influence alerts. The HTML report displays available I3 links and P8 snapshot gaps, but not I1 or I2. Read the [Phase 4 reference](../reference/phase4.md) for the exact conditions.
+The nightly job does not publish influence alerts. The HTML report displays available I3 links, P8 snapshot gaps, and reviewed I1 and I2 links for the buyer suppliers. Read the [Phase 4 reference](../reference/phase4.md) for the exact conditions.
 
 ## What an alert means
 

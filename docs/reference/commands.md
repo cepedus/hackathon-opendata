@@ -24,6 +24,9 @@ This command needs the Phase 1 tables.
 |---|---|---|
 | `--probabilities PATH` | Download current CSV | Local NAF–CPV table |
 | `--max-suppliers N` | 25 | Maximum company requests per run, zero or greater |
+| `--company-evidence PATH` | Preserve stored records | Reviewed dated company facts |
+| `--max-headcount N` | 9 | P5 headcount upper bound |
+| `--min-contract-eur N` | 1000000 | P5 minimum positive award amount |
 
 The default CSV target is `probabilites-naf-cpv.csv`. The command updates `supplier_cache` and replaces `naf_cpv_probabilities` and `phase2_flags`. Zero company requests do not prevent a CSV download.
 
@@ -42,6 +45,9 @@ This command runs Phase 0, Phase 1, and Phase 2 before alert storage and RSS exp
 | `--boamp-limit N` | 0 | API notice cap from 1 to 10000, or zero to disable fetch |
 | `--decp-as-of DATE` | None | DECP snapshot coverage date, necessary when BOAMP is active |
 | `--grace-days N` | 60 | Non-negative BOAMP publication delay |
+| `--company-evidence PATH` | Preserve stored records | Reviewed dated company facts |
+| `--max-headcount N` | 9 | P5 headcount upper bound |
+| `--min-contract-eur N` | 1000000 | P5 minimum positive award amount |
 
 ### Watch selectors
 
@@ -71,15 +77,16 @@ The command replaces BOAMP comparison tables, not DECP tables. It does not expor
 
 ## Phase 4: `phase4`
 
-This command needs Phase 1 data and API access.
+This command needs Phase 1 data and API access for source refresh. Offline mode needs existing Phase 4 source tables.
 
 | Option | Default | Accepted value |
 |---|---|---|
 | `--organizations N` | 10000 | 1 to 20000 register rows |
 | `--amendments N` | 200 | 1 to 10000 amendment rows |
 | `--ballots N` | 2 | 0 to 20 ballots |
-| `--actions PATH` | None | Local JSON array of reviewed actions |
-| `--interests PATH` | None | Local JSON array of reviewed interests |
+| `--actions PATH` | Preserve stored records | Local JSON array of reviewed actions |
+| `--interests PATH` | Preserve stored records | Local JSON array of reviewed interests |
+| `--offline` | False | Rebuild evidence and indicators without API requests |
 
 Each selected ballot contributes up to 2000 individual votes. The [Phase 4 reference](phase4.md) defines evidence fields, table names, and confidence limits.
 
@@ -97,7 +104,7 @@ This command needs Phase 1 data. Phase 2 and Phase 4 tables are optional.
 
 Here, `--max-suppliers` controls display size, not API requests. The command reads the database without changes and replaces the output file after successful export. It creates parent directories when necessary.
 
-The report includes P1 to P8 and I3 when their tables contain matching records. It does not display I1 or I2. See the [case report guide](../how-to/phase5-case.md).
+The report includes P1 to P9 and relevant I1 to I3 records. It includes a dated threshold histogram and a reviewed influence timeline. See the [case report guide](../how-to/phase5-case.md).
 
 ## API configuration
 

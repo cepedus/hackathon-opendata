@@ -37,7 +37,7 @@ WITH base AS (
             AND count(montant_anomalie) = 0 THEN min(montant) END AS amount_eur,
         list_sort(list(DISTINCT titulaire_id) FILTER (WHERE titulaire_id IS NOT NULL)) AS supplier_ids,
         CASE WHEN count(DISTINCT titulaire_id) = 1 AND count(titulaire_id) = count(*)
-            AND bool_and(titulaire_typeIdentifiant = 'SIRET')
+            AND bool_and(coalesce(titulaire_typeIdentifiant = 'SIRET', false))
             THEN min(titulaire_id) END AS supplier_id
     FROM decp_raw WHERE modification_id = 0 GROUP BY uid
 )
@@ -96,7 +96,8 @@ FROM (
         sum(amount_eur) OVER window_30 AS total_eur,
         count(*) OVER window_30 AS market_count,
         list_sort(list(uid) OVER window_30) AS uids,
-        row_number() OVER (PARTITION BY buyer_id, supplier_id, cpv, notification_date ORDER BY uid DESC) AS day_rank
+        row_number() OVER (PARTITION BY buyer_id, supplier_id, cpv, threshold_eur, notification_date
+            ORDER BY uid DESC) AS day_rank
     FROM ({ELIGIBLE}) eligible
     WHERE amount_eur < threshold_eur
         AND regexp_full_match(supplier_id, '[0-9]{{14}}')
@@ -108,6 +109,28 @@ WHERE day_rank = 1 AND market_count >= 2 AND total_eur >= threshold_eur
 """
 
 
+P9 = f"""
+SELECT 'P9' AS rule_id, 0.5::DOUBLE AS score, m.buyer_id, m.supplier_id, [m.uid] AS uids,
+    to_json(struct_pack(procedure := p.procedure, offers_received := p.offers_received,
+        note := 'No competition or at most one offer stated in the source. Legal exceptions can apply.')) AS evidence,
+    '{SOURCE}' AS source_url
+FROM decp_markets m JOIN (
+    SELECT uid,
+        CASE WHEN count(PROCEDURE_COLUMN) = count(*) AND count(DISTINCT PROCEDURE_COLUMN) = 1
+            THEN min(PROCEDURE_COLUMN) END AS procedure,
+        CASE WHEN count(OFFERS_COLUMN) = count(*) AND count(DISTINCT OFFERS_COLUMN) = 1
+            THEN min(OFFERS_COLUMN) END AS offers_received
+    FROM decp_raw WHERE modification_id = 0 GROUP BY uid
+) p USING (uid)
+WHERE (p.procedure IN (
+    'Marché passé sans publicité ni mise en concurrence préalable',
+    'Marché négocié sans publicité ni mise en concurrence préalable',
+    'Marché public négocié sans publicité ni mise en concurrence préalable')
+    OR p.offers_received IN (0, 1))
+    AND regexp_full_match(m.buyer_id, '[0-9]{{14}}')
+"""
+
+
 def build_phase1(database: Path) -> tuple[int, int]:
     """Replace market, threshold, and flag tables in one transaction.
 
@@ -115,11 +138,15 @@ def build_phase1(database: Path) -> tuple[int, int]:
         The market count and the flag count.
     """
     with duckdb.connect(str(database)) as connection:
+        columns = {row[0] for row in connection.execute("DESCRIBE decp_raw").fetchall()}
+        p9 = P9.replace("PROCEDURE_COLUMN", "procedure" if "procedure" in columns else "NULL::VARCHAR")
+        p9 = p9.replace("OFFERS_COLUMN", "offresRecues" if "offresRecues" in columns else "NULL::INTEGER")
+        rules = [P1, P2, P3, p9]
         connection.execute("BEGIN")
         try:
             connection.execute(THRESHOLDS)
             connection.execute(MARKETS)
-            connection.execute(f"CREATE OR REPLACE TABLE procurement_flags AS {P1} UNION ALL {P2} UNION ALL {P3}")
+            connection.execute("CREATE OR REPLACE TABLE procurement_flags AS " + " UNION ALL ".join(rules))
             counts = connection.execute(
                 "SELECT (SELECT count(*) FROM decp_markets), count(*) FROM procurement_flags"
             ).fetchall()[0]
