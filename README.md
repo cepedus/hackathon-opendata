@@ -111,7 +111,7 @@ Coverage warning: declarations of interests only cover certain officials, so abs
 - [x] **Phase 0: setup.** Repo, DuckDB schema, load the DECP Parquet file.
 - [x] **Phase 1: procurement core.** Normalize to one row per market, add the dated threshold table, implement P1, P2, P3. This is already demo-able.
 - [x] **Phase 2: enrichment.** Add SIRENE data for suspect suppliers (cached), implement P4 to P7.
-- [ ] **Phase 3: alerts.** Nightly job that diffs new DECP data, applies the rules, and notifies watchlists (buyer, SIREN, department, CPV). Add BOAMP for early signals and P8.
+- [ ] **Phase 3: alerts.** Nightly DECP diff and RSS watchlists work. BOAMP and P8 need a reliable contract join. --> Need to install cronjob
 - [ ] **Phase 4: influence track (stretch).** Link HATVP organisations to SIREN, load Assemblée amendments and votes, implement I1 to I3.
 - [ ] **Phase 5: narrative.** One end-to-end case study with a supplier graph and evidence cards.
 
@@ -197,5 +197,19 @@ The command downloads the NAF–CPV table and reads at most 25 suppliers through
 P4 marks an increase of 50% or more from the original amount to the last amendment. P5 marks companies created less than one year before an award. P6 marks rare NAF and CPV pairs in the DECP table. P7 marks suppliers with different SIRENs at the same registered address for one buyer. A common office can cause this flag.
 
 P5 and P7 cover only suppliers in the cache. P6 uses the same DECP source as the awards, not an independent check. The code does not store raw addresses, executive names, or headcount. Check each flag against its source before you publish it.
+
+Install a nightly cron job at 03:00 local time:
+
+```bash
+sh scripts/install-nightly.sh
+```
+
+The script keeps other cron jobs and does not add a duplicate. The computer must be on at 03:00. Check `nightly.log` for errors. To add a watchlist, run Phase 3 once with `--watch buyer:12345678901234`. The job uses saved watchlists on later nights.
+
+The command refreshes DECP data, runs P1 to P7, and writes one RSS file per watchlist. You can use `buyer:SIRET`, `siren:SIREN`, `department:code`, or `cpv:code`. Give more than one `--watch` option to add watches. The first run saves a baseline and creates no alerts. Later runs report only new or changed indicators.
+
+The database keeps past alerts, and repeated runs do not create duplicates. If RSS output fails, the next run can write the files from the database. Use `--decp /path/to/decp.parquet` and `--probabilities /path/to/table.csv` to use local files. Use `--max-suppliers 0` to skip company API requests. RSS files contain source links and market IDs. They give risk indicators, not findings.
+
+BOAMP notices do not give a safe join to DECP markets in the source inspected here. Phase 3 does not create P8 flags or BOAMP early alerts. Add P8 only after a verified contract key or a tested match method exists.
 
 Hémicycle provides company data in Phase 2 and parliamentary data in later phases. Phase 0 does not use its API.
