@@ -1,0 +1,10 @@
+title = "diaphanous_lex | Procurement analysis and alerts"
+theme = "dark"
+footer = "Open data / Analysis + alerts / Indicators, not accusations"
+
+tabs = [
+  { id = "target", label = "Target" },
+  { id = "problem", label = "Problem" },
+  { id = "solution", label = "Solution" },
+  { id = "next", label = "Next steps" },
+]

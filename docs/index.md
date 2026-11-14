@@ -11,6 +11,7 @@ Use this catalog to select a tutorial, task guide, reference, or explanation. Th
 - [Prepare development and load procurement data](how-to/development.md) — Install dependencies, configure secrets, load sources, and build procurement indicators (updated 2026-11-14).
 - [Publish nightly procurement alerts](how-to/nightly-alerts.md) — Save watches, install cron, recover feeds, and remove a watch without loss of history (updated 2026-11-14).
 - [Create a case report](how-to/phase5-case.md) — Export and review a local buyer case with source evidence (updated 2026-11-14).
+- [Build the slide deck](../deck/README.md) - Build and verify the Target > Problem > Solution slides and proposed investigation support roadmap (updated 2026-11-14).
 
 ## Reference
 

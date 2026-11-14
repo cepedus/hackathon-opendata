@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "skills": {
+    "deckx": {
+      "source": "samuelcolvin/deckx",
+      "sourceType": "github",
+      "skillPath": "skills/deckx/SKILL.md",
+      "computedHash": "5e79a9fb8b3db93dfc82d28b5163458d2f62d1ae30064d7ed979827558ca726b"
+    }
+  }
+}

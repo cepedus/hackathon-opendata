@@ -1,0 +1,406 @@
+import { Slide } from "deckx"
+
+<Slide layout="title" id="cover" title="diaphanous_lex | Procurement analysis and alerts">
+
+<p className="eyebrow">For NGOs and anti-corruption agencies</p>
+
+# diaphanous_lex
+
+## Follow public money. Check every link.
+
+A dashboard and alert platform to analyze French public procurement and direct investigation toward source evidence.
+
+<div className="metrics">
+
+<div>
+
+<p className="stat">Analyze</p>
+
+Find atypical contract patterns.
+
+</div>
+
+<div>
+
+<p className="stat">Monitor</p>
+
+Receive alerts for saved watches.
+
+</div>
+
+<div>
+
+<p className="stat">Explain</p>
+
+Verify the rule and source records.
+
+</div>
+
+</div>
+
+<p className="source">Product vision / Dashboard proposed / Analysis prototype available</p>
+</Slide>
+
+<Slide tab="target" id="target">
+
+<p className="eyebrow">01 / Target</p>
+
+# Support teams that examine public money.
+
+<div className="split">
+
+<section className="panel">
+
+## NGOs
+
+- Examine public contracts in the public interest.
+- Identify questions that need original documents.
+- Support reports with evidence that others can check.
+
+</section>
+
+<section className="panel">
+
+## Anti-corruption agencies
+
+- Select contracts and supplier relationships for review.
+- Monitor changes across many buyers and awards.
+- Direct limited review capacity toward specific questions.
+
+</section>
+
+</div>
+
+<p className="takeaway">Help teams decide what to examine next, without treating an indicator as proof of wrongdoing.</p>
+</Slide>
+
+<Slide tab="problem" id="problem">
+
+<p className="eyebrow">02 / Problem</p>
+
+# Limited visibility. Too much to review.
+
+<div className="columns">
+
+<section className="panel">
+
+## Visibility
+
+Contracts, companies, notices, and public registers sit in separate sources. Their connections are difficult to examine together.
+
+</section>
+
+<section className="panel">
+
+## Scale
+
+Teams cannot manually examine every award, supplier connection, and amendment across large datasets.
+
+</section>
+
+<section className="panel">
+
+## Continuous change
+
+New awards and amendments can change the picture after the first review. A single search does not provide continued monitoring.
+
+</section>
+
+</div>
+
+<p className="takeaway">Too many separate records, too little capacity to determine what needs attention.</p>
+</Slide>
+
+<Slide tab="solution" id="solution">
+
+<p className="eyebrow">03 / Solution / Product vision</p>
+
+# A dashboard and alert platform
+
+<div className="split">
+
+<section className="panel">
+
+## See the context
+
+- Examine buyers, suppliers, and contracts together.
+- Select indicators that need closer review.
+- Inspect source records and the rule behind each signal.
+
+</section>
+
+<section className="panel">
+
+## Monitor a scope
+
+- Save a buyer, company, area, or contract category.
+- Identify new or changed procurement indicators.
+- Return to the evidence before deciding what to investigate.
+
+</section>
+
+</div>
+
+<p className="takeaway">The product supports review and monitoring. Connectors and analysis rules are the method behind it.</p>
+
+<p className="source">The dashboard is proposed. The current prototype provides analysis, saved watches, local RSS files, and HTML reports.</p>
+</Slide>
+
+<Slide tab="solution" id="sources" space="tight">
+
+<p className="eyebrow">04 / Method / Source connectors</p>
+
+# Different sources. Shared questions.
+
+| Source | Analysis purpose |
+| --- | --- |
+| [DECP](https://www.data.gouv.fr/datasets/donnees-essentielles-de-la-commande-publique-consolidees-format-tabulaire) | Buyers, suppliers, amounts, dates, and amendments |
+| [BOAMP](https://www.boamp.fr/) | Award notices and comparison with DECP |
+| Company data through Hémicycle | Company creation dates and address checks |
+| [HATVP](https://www.hatvp.fr/open-data-repertoire/) | Registered organisations and reviewed public evidence |
+| [Assembly open data](https://data.assemblee-nationale.fr/) through Hémicycle | Amendments, ballots, and individual votes |
+
+<p className="takeaway">Keep source references and coverage limits visible throughout the analysis.</p>
+
+<p className="source">Headcount, executive roles, actions, and declared interests need separate reviewed evidence. A source listing does not imply complete coverage.</p>
+</Slide>
+
+<Slide tab="solution" id="method">
+
+<p className="eyebrow">05 / Method / The analysis path</p>
+
+# Records to rules to evidence
+
+<ol className="pipeline">
+
+<li><strong>Load</strong><span>Public records</span></li>
+
+<li><strong>Normalize</strong><span>Market UID + versions</span></li>
+
+<li><strong>Connect</strong><span>SIRET + SIREN</span></li>
+
+<li><strong>Analyze</strong><span>Dated rule conditions</span></li>
+
+<li><strong>Alert</strong><span>Saved watches + RSS</span></li>
+
+</ol>
+
+- Separate original awards from amendments and shared suppliers.
+- Apply thresholds for the contract type and notification date.
+- Retain rule evidence and source links for review.
+
+<p className="source">Current implementation: Python phase modules, DuckDB over public data, and company data cached between requests.</p>
+</Slide>
+
+<Slide tab="solution" id="rules" space="tight">
+
+<p className="eyebrow">06 / Method / Procurement indicators</p>
+
+# Different rules ask different questions.
+
+<div className="columns">
+
+<section className="panel">
+
+## Award patterns
+
+- **P1:** Supplier concentration.
+- **P2:** Amounts near a dated threshold.
+- **P3:** Related awards within a short period.
+
+</section>
+
+<section className="panel">
+
+## Changes and profiles
+
+- **P4:** Amount increases through amendments.
+- **P5:** Supplier age or reviewed headcount.
+- **P6:** Rare activity and contract category pairs.
+
+</section>
+
+<section className="panel">
+
+## Links and procedure
+
+- **P7:** Shared addresses or reviewed executives.
+- **P8:** BOAMP awards absent from a DECP snapshot.
+- **P9:** No competition or at most one offer stated.
+
+</section>
+
+</div>
+
+<p className="takeaway">Each indicator has an explicit rule. None establishes misconduct.</p>
+
+<p className="source">P8 uses exact references and a configurable grace period. Headcount and executive conditions need reviewed evidence.</p>
+</Slide>
+
+<Slide tab="solution" id="alerts" space="tight">
+
+<p className="eyebrow">07 / Procurement alerts</p>
+
+# Save a watch. Review what changes.
+
+<div className="split">
+
+<div>
+
+## Define the scope
+
+| Watch | Selector |
+| --- | --- |
+| Buyer | `buyer:SIRET` |
+| Company | `siren:SIREN` |
+| Department | `department:code` |
+| Contract category | `cpv:code` |
+
+</div>
+
+<div>
+
+## Detect changes
+
+- The first run saves a baseline.
+- Later runs identify new or changed indicators.
+- Unchanged results do not create duplicate alerts.
+- Each saved watch has a local RSS feed.
+
+</div>
+
+</div>
+
+<p className="takeaway">Install cron for nightly refresh. Publish RSS files through your own server if remote access is necessary.</p>
+
+<p className="source">Scheduling needs separate installation. Enable BOAMP comparisons explicitly. The nightly job does not refresh influence data or export case reports.</p>
+</Slide>
+
+<Slide tab="solution" id="evidence">
+
+<p className="eyebrow">08 / From an alert to a review</p>
+
+# Every indicator needs an explanation.
+
+<div className="split">
+
+<section className="panel">
+
+## Read the evidence card
+
+- Rule identifier and score.
+- Market identifiers and source rows.
+- Evidence fields and public source links.
+
+</section>
+
+<section className="panel">
+
+## Examine the context
+
+- Buyer and supplier graph.
+- Amounts relative to dated thresholds.
+- Relevant reviewed influence timelines.
+
+</section>
+
+</div>
+
+<p className="takeaway">Verify contract identity and alternative explanations. Public role links need reviewed references, not name-only person matches.</p>
+
+<p className="source">Scores are rule weights, not probabilities. A register match establishes identity, not influence. Reviewed influence links appear in reports, not automatic alerts.</p>
+</Slide>
+
+<Slide tab="next" id="pilot" space="tight">
+
+<p className="eyebrow">09 / First milestone</p>
+
+# First, a working review workflow.
+
+<div className="split">
+
+<section className="panel">
+
+<p className="eyebrow">Available / Local prototype</p>
+
+## Analysis foundation
+
+- Source loaders and procurement rules.
+- Saved watches and local RSS files.
+- HTML reports and exact SIREN register links.
+- Reviewed evidence inputs for influence analysis.
+
+</section>
+
+<section className="panel">
+
+<p className="eyebrow">Next / Proposed first release</p>
+
+## Dashboard pilot
+
+- Select a review scope with an NGO or agency.
+- Present indicators and their source records.
+- Connect the dashboard to the analysis foundation.
+- Test whether reviewers can identify useful next checks.
+
+</section>
+
+</div>
+
+<p className="takeaway">Start with one usable review workflow. Test its value before expanding delivery channels or investigation support.</p>
+</Slide>
+
+<Slide tab="next" id="roadmap" space="tight">
+
+<p className="eyebrow">10 / After the first working release / Proposed</p>
+
+# Add and test investigation support.
+
+1. **External alerts.** Test email and webhook delivery with review teams.
+2. **Investigation plans and scopes.** Generate drafts automatically. Let reviewers edit questions, scope, evidence needs, and next checks.
+3. **Investigation tracking.** Record tasks, owners, notes, evidence, and progress.
+4. **Feedback loop, later.** Record reviewer decisions and supporting evidence. Test rule changes against reviewed outcomes.
+
+<p className="takeaway">These features are not implemented. Add and test them after the first working release.</p>
+
+<p className="source">Drafts need reviewer approval. Validate findings through human review, not alert scores. Retain evidence and reasons for confirmed, rejected, or unresolved findings.</p>
+</Slide>
+
+<Slide tab="next" id="start">
+
+<p className="eyebrow">11 / Pilot goal</p>
+
+# Help review teams choose the next check.
+
+<div className="columns">
+
+<section className="panel">
+
+## Start with a team
+
+Choose an NGO or anti-corruption agency and one procurement question.
+
+</section>
+
+<section className="panel">
+
+## Test the workflow
+
+Select a scope, inspect an indicator, and find its source evidence.
+
+</section>
+
+<section className="panel">
+
+## Measure the value
+
+Assess time to evidence, relevance of alerts, and clarity of the next review step.
+
+</section>
+
+</div>
+
+<p className="takeaway">Indicators, not accusations. Help teams focus their work without replacing their judgment.</p>
+
+<p className="source">Source: README.md and the proposed product roadmap. The pilot and later features are proposals, not completed deployments.</p>
+</Slide>

@@ -32,3 +32,28 @@ Document the official BOAMP source, bounded API fetch, local records, exact refe
 Document the P3 partition fix, strict supplier identifier checks, and P8-only reports. Add the native amounts histogram, P9 conditions, dated headcount bounds, and verified executive references. Explain offline influence updates, evidence preservation, and the reviewed report timeline.
 
 Live I1/I2 and company-role evidence still needs verified source records. Tests contain marked examples, not production facts.
+
+## [2026-11-14] ingest | Project and case slides
+
+Add 12 deckx slides under `deck/` with the completed run, buyer indicators, source identity concerns, and evidence limits.
+Keep database totals separate from buyer results.
+Document HTML builds, PDF export, and the executable MDX and source figure checks in `deck/README.md`.
+PDF export needs Chrome, which the current environment does not contain.
+Browser layout checks remain incomplete because the environment blocks the Firefox control server and subprocesses.
+
+## [2026-11-14] edit | Platform analysis and alert slides
+
+Reframe the deck around the README platform vision rather than a completed run or buyer case.
+Present procurement rules, company links, saved watches, RSS alerts, evidence reports, and trust boundaries.
+Separate current prototype functions from proposed web access and delivery features.
+Remove run metrics and buyer findings, retain one dark palette, and update the executable content checks.
+The deck no longer needs local report artifacts for verification.
+
+## [2026-11-14] edit | Audience, problem, solution, and later features
+
+Reorder the slides as Target > Problem > Solution for NGOs and anti-corruption agencies.
+Present limited visibility and analysis at scale as the problem, with a dashboard and alert platform as the product.
+Place connectors and rules after the product explanation.
+Separate the current prototype from a proposed dashboard pilot.
+Place external alerts, editable automatic investigation drafts, investigation tracking, and a later feedback loop after the first working release.
+Add checks for the story order, release gate, and human review conditions.

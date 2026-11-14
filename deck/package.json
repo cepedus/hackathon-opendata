@@ -1,0 +1,22 @@
+{
+  "name": "deck",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "deckx dev",
+    "build": "deckx html",
+    "pdf": "deckx pdf",
+    "check": "bun check.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "@samuelcolvin/deckx": "^0.0.7"
+  }
+}

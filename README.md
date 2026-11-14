@@ -86,7 +86,7 @@ Suggested stack: Python, DuckDB, Pydantic for models, FastAPI for the API, and a
 
 ## Detection rule ideas
 
-These ideas include unimplemented checks. See the [procurement reference](docs/reference/procurement.md) and [influence reference](docs/reference/phase4.md) for exact implemented conditions.
+The procurement rules now include P9, dated headcount evidence, and reviewed executive identity links. See the [procurement reference](docs/reference/procurement.md) and [influence reference](docs/reference/phase4.md) for exact implemented conditions.
 
 ### Procurement
 
@@ -100,7 +100,7 @@ These ideas include unimplemented checks. See the [procurement reference](docs/r
 | P6 | Activity mismatch | Supplier activity code (NAF) inconsistent with the contract CPV. |
 | P7 | Shared executives or addresses | Several suppliers to the same buyer sharing executives or an address (possible bid rotation). |
 | P8 | Transparency gap | Awards visible in BOAMP but missing from DECP. |
-| P9 | Low competition | Procedure type indicating no or limited competition (field to confirm in the schema). |
+| P9 | Low competition | An original procedure without publicity or competition, or a consistent original offer count of zero or one. |
 
 ### Influence and conflicts (stretch)
 
@@ -213,9 +213,13 @@ uv run python -m diaphanous_lex.phase2 --database decp.duckdb
 
 The command downloads the NAF–CPV table and reads at most 25 suppliers through the Hémicycle company API. It retains company dates and address hashes in `supplier_cache`. Entries become eligible for refresh after 30 days, but rules can still use older entries. The API limit is seven calls per second. Set `--max-suppliers 0` to make no company API calls. Use `--probabilities /path/to/probabilites-naf-cpv.csv` to use a local table.
 
+Use `--company-evidence PATH` in Phase 2 or Phase 3 for reviewed company facts. See the [company evidence reference](docs/reference/company-evidence.md) for fields and calibration options.
+
 P4 marks an increase of 50% or more from the original amount to the last amendment. P5 marks companies created less than one year before an award. P6 marks rare NAF and CPV pairs in the DECP table. P7 marks suppliers with different SIRENs at the same registered address for one buyer. A common office can cause this flag.
 
-P5 and P7 cover only suppliers in the cache. P6 uses the same DECP source as the awards, not an independent check. The code does not store raw addresses, executive names, or headcount. Check each flag against its source before you publish it.
+P9 marks a consistent original procedure without competition or an original offer count of zero or one. Legal exceptions can explain the result.
+
+The creation and address conditions cover cached suppliers. Headcount and executive conditions need separate reviewed evidence. P6 uses the same DECP source as the awards, not an independent check. The API cache does not store raw addresses, executive names, or headcount. Optional reviewed company evidence supports dated headcount bounds and public executive references. Check each flag against its source before you publish it.
 
 Install a nightly cron job at 03:00 local time:
 
@@ -225,7 +229,7 @@ sh scripts/install-nightly.sh
 
 The script keeps other cron jobs and does not add a duplicate. The computer must be on at 03:00. Check `nightly.log` for errors. To add a watchlist, run Phase 3 once with `--watch buyer:12345678901234`. The job uses saved watchlists on later nights.
 
-The command refreshes DECP data, runs P1 to P7, and writes one RSS file per watchlist. You can use `buyer:SIRET`, `siren:SIREN`, `department:code`, or `cpv:code`. Give more than one `--watch` option to add watches. The first run saves a baseline and creates no alerts. Later runs report only new or changed indicators.
+The command refreshes DECP data, runs P1 to P7 and P9, and writes one RSS file per watchlist. You can use `buyer:SIRET`, `siren:SIREN`, `department:code`, or `cpv:code`. Give more than one `--watch` option to add watches. The first run saves a baseline and creates no alerts. Later runs report only new or changed indicators.
 
 The database keeps past alerts, and repeated runs do not create duplicates. If RSS output fails, the next run can write the files from the database. Use `--decp /path/to/decp.parquet` and `--probabilities /path/to/table.csv` to use local files. Use `--max-suppliers 0` to skip company API requests. RSS files contain source links and market IDs. They give risk indicators, not findings.
 
@@ -237,7 +241,9 @@ Run Phase 4 after Phase 1:
 uv run python -m diaphanous_lex.phase4 --database decp.duckdb
 ```
 
-The command loads a bounded Hémicycle sample and creates `influence_flags`. It uses the API key from `AppSecrets`. I3 links suppliers to registered organisations by SIREN, including markets with several suppliers. I1 and I2 need reviewed local action and declaration files because the API lacks these datasets. Without those files, only I3 can produce flags. See the [Phase 4 evidence reference](docs/reference/phase4.md) for file fields, limits, and confidence levels.
+The command loads a bounded Hémicycle sample and creates `influence_flags`. It uses the API key from `AppSecrets`. I3 links suppliers to registered organisations by SIREN, including markets with several suppliers. I1 and I2 need reviewed local action and declaration files because the API lacks these datasets. Without new or stored reviewed evidence, only I3 can produce flags.
+
+Use `--offline` to update reviewed evidence without more API requests. See the [Phase 4 evidence reference](docs/reference/phase4.md) for file fields, limits, and confidence levels.
 
 Export the Phase 5 case report after the data load:
 
@@ -245,6 +251,8 @@ Export the Phase 5 case report after the data load:
 uv run python -m diaphanous_lex.phase5 --buyer 20009461300011 --output reports/case.html
 ```
 
-Open `reports/case.html` in a browser. The report includes a supplier graph, source rows, rule evidence, and available I3 links. It needs no server or API request. Read the [case report guide](docs/how-to/phase5-case.md) for the worked example and display limits. Verify every source before publication.
+Open `reports/case.html` in a browser. The report includes the amounts histogram and relevant reviewed I1/I2 timelines. It can also export a P8-only buyer.
+
+ The report includes a supplier graph, source rows, rule evidence, and available I3 links. It needs no server or API request. Read the [case report guide](docs/how-to/phase5-case.md) for the worked example and display limits. Verify every source before publication.
 
 Hémicycle provides company data in Phase 2 and parliamentary data in Phase 4. Phase 0 does not use its API.
